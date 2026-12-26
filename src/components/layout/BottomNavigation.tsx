@@ -1,16 +1,27 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ShoppingBag, LayoutGrid, ShoppingCart, User } from "lucide-react";
+import { Home, Package, ShoppingBag, ShoppingCart, User } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
 export default function BottomNavigation() {
   const pathname = usePathname();
   const { cartCount } = useCart();
+  const [hash, setHash] = useState("");
+
+  useEffect(() => {
+    const syncHash = () => setHash(window.location.hash);
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, [pathname]);
 
   // Don't show bottom nav inside admin panel
   if (pathname?.startsWith("/admin")) return null;
+
+  const isOrdersActive = pathname === "/account" && hash === "#orders";
 
   const navItems = [
     {
@@ -20,16 +31,17 @@ export default function BottomNavigation() {
       isActive: pathname === "/",
     },
     {
+      label: "My Orders",
+      href: "/account#orders",
+      icon: Package,
+      isActive: isOrdersActive,
+    },
+    {
       label: "Shop",
       href: "/products",
       icon: ShoppingBag,
       isActive: pathname === "/products",
-    },
-    {
-      label: "Categories",
-      href: "/categories",
-      icon: LayoutGrid,
-      isActive: pathname === "/categories",
+      isMiddle: true,
     },
     {
       label: "Cart",
@@ -42,7 +54,7 @@ export default function BottomNavigation() {
       label: "Account",
       href: "/account",
       icon: User,
-      isActive: pathname === "/account" || pathname === "/login",
+      isActive: (pathname === "/account" && !isOrdersActive) || pathname === "/login",
     },
   ];
 
@@ -59,6 +71,7 @@ export default function BottomNavigation() {
             <Link
               key={item.label}
               href={item.href}
+              onClick={() => setHash(item.href.includes("#") ? `#${item.href.split("#")[1]}` : "")}
               className={`flex flex-col items-center justify-center flex-1 py-1 transition-all active:scale-90 select-none ${
                 active ? "text-secondary font-bold" : "text-gray-500 hover:text-gray-800"
               }`}
