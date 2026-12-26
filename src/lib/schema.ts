@@ -13,6 +13,36 @@ async function ensureColumn(table: string, column: string, definition: string) {
   }
 }
 
+async function ensureLongTextColumn(table: string, column: string) {
+  try {
+    const existing = await mysql.query(`SHOW COLUMNS FROM \`${table}\` LIKE ?`, [column]);
+    if (Array.isArray(existing) && existing.length > 0) {
+      const colType = String(existing[0]?.Type || '').toLowerCase();
+      if (colType !== 'longtext') {
+        await mysql.query(`ALTER TABLE \`${table}\` MODIFY COLUMN \`${column}\` LONGTEXT DEFAULT NULL`);
+      }
+    }
+  } catch (err: any) {
+    console.warn(`Column widen skipped for ${table}.${column}:`, err?.message);
+  }
+}
+
+async function ensureUploadedMediaTable() {
+  try {
+    await mysql.query(`
+      CREATE TABLE IF NOT EXISTS \`uploaded_media\` (
+        \`filename\` VARCHAR(255) PRIMARY KEY,
+        \`mime_type\` VARCHAR(120) NOT NULL,
+        \`data\` LONGBLOB NOT NULL,
+        \`size_bytes\` INT NOT NULL,
+        \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  } catch (err: any) {
+    console.warn('uploaded_media table check skipped:', err?.message);
+  }
+}
+
 const STARTER_MEAT_CATEGORIES = [
   { id: 'meat-chicken', name: 'Chicken', image_url: '/categories/chicken.jpg', display_order: 1 },
   { id: 'meat-goat', name: 'Goat', image_url: '/categories/goat.jpg', display_order: 2 },
@@ -64,7 +94,6 @@ async function seedStarterHeroBannersOnce() {
       Array.isArray(existing) ? existing.map((r: any) => r.image_url) : []
     );
 
-    // Insert Fresh Meat 1s earlier so ORDER BY created_at DESC puts Fresh Farm first, Fresh Meat second
     if (!existingUrls.has('/hero/banner-fresh-meat.jpg')) {
       await mysql.query(
         "INSERT INTO `hero_slides` (`image_url`, `title`, `subtitle`, `target_url`, `cta_label`, `active`, `created_at`) VALUES (?, ?, ?, ?, ?, 1, DATE_SUB(NOW(), INTERVAL 1 SECOND))",
@@ -100,8 +129,8 @@ async function seedStarterHeroBannersOnce() {
 }
 
 /**
- * Ensures additive columns for 50/50 Fresh Farm & Fresh Meat, multi-media products,
- * targeted hero slides, and one-time starter Fresh Meat categories & Hero Banners exist without altering existing rows.
+ * Ensures additive columns, LONGTEXT media columns, persistent uploaded_media backup table,
+ * and one-time starter Fresh Meat categories & Hero Banners exist without altering existing rows.
  */
 export async function ensureStorefrontSchema(): Promise<void> {
   if (!migrationPromise) {
@@ -112,12 +141,17 @@ export async function ensureStorefrontSchema(): Promise<void> {
         ensureColumn('products', 'description', 'TEXT DEFAULT NULL'),
         ensureColumn('products', 'section_tag', "VARCHAR(20) NOT NULL DEFAULT 'running'"),
         ensureColumn('products', 'badge_text', 'VARCHAR(60) DEFAULT NULL'),
-        ensureColumn('products', 'gallery_urls', 'TEXT DEFAULT NULL'),
-        ensureColumn('products', 'video_url', 'TEXT DEFAULT NULL'),
+        ensureColumn('products', 'gallery_urls', 'LONGTEXT DEFAULT NULL'),
+        ensureColumn('products', 'video_url', 'LONGTEXT DEFAULT NULL'),
         ensureColumn('hero_slides', 'target_url', "VARCHAR(255) NOT NULL DEFAULT '/products'"),
         ensureColumn('hero_slides', 'cta_label', "VARCHAR(60) NOT NULL DEFAULT 'Shop Now'"),
+        ensureUploadedMediaTable(),
       ]);
+
       await Promise.all([
+        ensureLongTextColumn('products', 'image_url'),
+        ensureLongTextColumn('products', 'gallery_urls'),
+        ensureLongTextColumn('products', 'video_url'),
         seedStarterMeatCategoriesOnce(),
         seedStarterHeroBannersOnce(),
       ]);

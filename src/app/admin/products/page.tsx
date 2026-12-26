@@ -153,6 +153,10 @@ export default function AdminProductsPage() {
       const publicUrl = await uploadFile(file);
       setFormData((prev) => ({ ...prev, image_url: publicUrl }));
     } catch (error: any) {
+      setFormData((prev) => ({
+        ...prev,
+        image_url: prev.image_url?.startsWith("blob:") ? "" : prev.image_url,
+      }));
       alert(`Error uploading image: ${error.message}`);
     } finally {
       setUploadingImage(false);
@@ -220,11 +224,21 @@ export default function AdminProductsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.image_url?.startsWith("blob:") || formData.video_url?.startsWith("blob:")) {
+      alert("Please wait for your image/video upload to finish before saving.");
+      return;
+    }
+
+    const cleanedGallery = (formData.gallery_urls || []).filter(
+      (u) => typeof u === "string" && u.trim().length > 0 && !u.startsWith("blob:")
+    );
+
     setIsLoading(true);
 
     try {
       const payload = {
         ...formData,
+        gallery_urls: cleanedGallery,
         id: editingProduct?.id,
       };
 

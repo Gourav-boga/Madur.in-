@@ -46,9 +46,13 @@ export default function ProductDetailModal({ isOpen, onClose, product, onAddToCa
   }, [product]);
 
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [brokenImages, setBrokenImages] = useState<Record<number, boolean>>({});
+  const [videoFailed, setVideoFailed] = useState(false);
 
   useEffect(() => {
     setSelectedIndex(0);
+    setBrokenImages({});
+    setVideoFailed(false);
   }, [product?.id, isOpen]);
 
   if (!product) return null;
@@ -77,18 +81,28 @@ export default function ProductDetailModal({ isOpen, onClose, product, onAddToCa
               <div className="w-full md:w-1/2 bg-accent/30 flex flex-col">
                 <div className="relative w-full h-64 sm:h-80 md:flex-1">
                   {activeMedia.type === "video" ? (
-                    <video
-                      key={activeMedia.src}
-                      src={activeMedia.src}
-                      controls
-                      playsInline
-                      className="w-full h-full object-contain bg-black p-2"
-                    />
+                    videoFailed ? (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900 text-white p-6 text-center gap-2">
+                        <FontAwesomeIcon icon={faPlay} className="text-2xl opacity-50" />
+                        <p className="text-xs font-bold opacity-80">Video unavailable right now.</p>
+                      </div>
+                    ) : (
+                      <video
+                        key={activeMedia.src}
+                        src={activeMedia.src}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        onError={() => setVideoFailed(true)}
+                        className="w-full h-full object-contain bg-black p-2"
+                      />
+                    )
                   ) : (
                     <Image
-                      src={activeMedia.src || "/placeholder.png"}
+                      src={brokenImages[selectedIndex] ? "/placeholder.png" : (activeMedia.src || "/placeholder.png")}
                       alt={product.name}
                       fill
+                      onError={() => setBrokenImages((prev) => ({ ...prev, [selectedIndex]: true }))}
                       className="object-contain p-4"
                       unoptimized
                     />
@@ -120,7 +134,14 @@ export default function ProductDetailModal({ isOpen, onClose, product, onAddToCa
                             <span className="text-[9px] font-black uppercase">Video</span>
                           </div>
                         ) : (
-                          <Image src={item.src} alt={`${product.name} ${idx + 1}`} fill className="object-cover" unoptimized />
+                          <Image
+                            src={brokenImages[idx] ? "/placeholder.png" : item.src}
+                            alt={`${product.name} ${idx + 1}`}
+                            fill
+                            onError={() => setBrokenImages((prev) => ({ ...prev, [idx]: true }))}
+                            className="object-cover"
+                            unoptimized
+                          />
                         )}
                       </button>
                     ))}
