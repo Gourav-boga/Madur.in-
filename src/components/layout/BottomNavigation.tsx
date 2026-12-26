@@ -9,19 +9,27 @@ import { useCart } from "@/context/CartContext";
 export default function BottomNavigation() {
   const pathname = usePathname();
   const { cartCount } = useCart();
-  const [hash, setHash] = useState("");
+  const [isOrdersTab, setIsOrdersTab] = useState(false);
 
   useEffect(() => {
-    const syncHash = () => setHash(window.location.hash);
-    syncHash();
-    window.addEventListener("hashchange", syncHash);
-    return () => window.removeEventListener("hashchange", syncHash);
+    const syncOrdersTab = () => {
+      const params = new URLSearchParams(window.location.search);
+      setIsOrdersTab(
+        pathname === "/account" &&
+          (params.get("tab") === "orders" || window.location.hash === "#orders")
+      );
+    };
+    syncOrdersTab();
+    window.addEventListener("hashchange", syncOrdersTab);
+    window.addEventListener("popstate", syncOrdersTab);
+    return () => {
+      window.removeEventListener("hashchange", syncOrdersTab);
+      window.removeEventListener("popstate", syncOrdersTab);
+    };
   }, [pathname]);
 
   // Don't show bottom nav inside admin panel
   if (pathname?.startsWith("/admin")) return null;
-
-  const isOrdersActive = pathname === "/account" && hash === "#orders";
 
   const navItems = [
     {
@@ -32,16 +40,15 @@ export default function BottomNavigation() {
     },
     {
       label: "My Orders",
-      href: "/account#orders",
+      href: "/account?tab=orders",
       icon: Package,
-      isActive: isOrdersActive,
+      isActive: isOrdersTab,
     },
     {
       label: "Shop",
       href: "/products",
       icon: ShoppingBag,
       isActive: pathname === "/products",
-      isMiddle: true,
     },
     {
       label: "Cart",
@@ -54,12 +61,12 @@ export default function BottomNavigation() {
       label: "Account",
       href: "/account",
       icon: User,
-      isActive: (pathname === "/account" && !isOrdersActive) || pathname === "/login",
+      isActive: (pathname === "/account" && !isOrdersTab) || pathname === "/login",
     },
   ];
 
   return (
-    <nav 
+    <nav
       aria-label="Mobile Bottom Navigation"
       className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200/80 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] md:hidden safe-area-bottom"
     >
@@ -71,7 +78,7 @@ export default function BottomNavigation() {
             <Link
               key={item.label}
               href={item.href}
-              onClick={() => setHash(item.href.includes("#") ? `#${item.href.split("#")[1]}` : "")}
+              onClick={() => setIsOrdersTab(item.label === "My Orders")}
               className={`flex flex-col items-center justify-center flex-1 py-1 transition-all active:scale-90 select-none ${
                 active ? "text-secondary font-bold" : "text-gray-500 hover:text-gray-800"
               }`}

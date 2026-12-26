@@ -1,17 +1,10 @@
 import { NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import { getPersistentUploadDir, getPublicUploadDir } from '@/lib/uploads';
 
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB
-
-function getPersistentUploadsDir(): string {
-  // Store outside versioned build folders when UPLOAD_DIR is configured, else public/uploads
-  if (process.env.UPLOAD_DIR) {
-    return process.env.UPLOAD_DIR;
-  }
-  return path.join(process.cwd(), 'public', 'uploads');
-}
 
 export async function POST(request: Request) {
   try {
@@ -39,18 +32,17 @@ export async function POST(request: Request) {
     const fileName = `${Date.now()}-${safeName}`;
 
     try {
-      const uploadDir = getPersistentUploadsDir();
-      await mkdir(uploadDir, { recursive: true });
-      await writeFile(path.join(uploadDir, fileName), buffer);
+      const persistentDir = getPersistentUploadDir();
+      await mkdir(persistentDir, { recursive: true });
+      await writeFile(path.join(persistentDir, fileName), buffer);
 
-      // Also mirror into public/uploads if UPLOAD_DIR is custom so Next static / public lookup stays consistent
-      if (process.env.UPLOAD_DIR) {
+      const publicDir = getPublicUploadDir();
+      if (path.resolve(persistentDir) !== path.resolve(publicDir)) {
         try {
-          const publicUploads = path.join(process.cwd(), 'public', 'uploads');
-          await mkdir(publicUploads, { recursive: true });
-          await writeFile(path.join(publicUploads, fileName), buffer);
+          await mkdir(publicDir, { recursive: true });
+          await writeFile(path.join(publicDir, fileName), buffer);
         } catch {
-          // Non-fatal; /uploads/[...filename] route serves from UPLOAD_DIR as well
+          // Non-fatal; /uploads/[...filename] serves from persistentDir
         }
       }
 

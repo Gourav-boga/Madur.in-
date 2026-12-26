@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { getPersistentUploadDir, getPublicUploadDir } from '@/lib/uploads';
 
 function getMimeType(filePath: string): string {
   const ext = path.extname(filePath).toLowerCase();
@@ -20,9 +21,9 @@ function getMimeType(filePath: string): string {
 
 function resolveUploadFile(safePath: string): string | null {
   const candidates = [
-    process.env.UPLOAD_DIR ? path.join(process.env.UPLOAD_DIR, safePath) : null,
-    path.join(process.cwd(), 'public', 'uploads', safePath),
-  ].filter((p): p is string => Boolean(p));
+    path.join(getPersistentUploadDir(), safePath),
+    path.join(getPublicUploadDir(), safePath),
+  ];
 
   for (const candidate of candidates) {
     if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
@@ -54,7 +55,6 @@ export async function GET(
     const mimeType = getMimeType(fullPath);
     const rangeHeader = request.headers.get('range');
 
-    // Support HTTP Range requests for smooth video playback & scrubbing on iOS/Android/Desktop
     if (rangeHeader && mimeType.startsWith('video/')) {
       const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
       if (match) {
@@ -81,7 +81,7 @@ export async function GET(
             'Accept-Ranges': 'bytes',
             'Content-Length': String(chunkSize),
             'Content-Type': mimeType,
-            'Cache-Control': 'public, max-age=31536000, immutable',
+            'Cache-Control': 'public, max-age=86400',
           },
         });
       }
@@ -93,7 +93,7 @@ export async function GET(
         'Content-Type': mimeType,
         'Content-Length': String(totalSize),
         'Accept-Ranges': 'bytes',
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        'Cache-Control': 'public, max-age=86400',
       },
     });
   } catch (error) {

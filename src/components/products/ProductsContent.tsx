@@ -129,7 +129,7 @@ function Content() {
         : "All Products";
 
   return (
-    <div className="container pt-16 md:pt-32 pb-16 md:pb-24 min-h-screen text-black">
+    <div className="container pt-3 sm:pt-5 md:pt-8 pb-24 min-h-screen text-black">
       {/* Header & Search */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-5 md:mb-8 gap-4">
         <div>
