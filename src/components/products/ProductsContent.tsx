@@ -31,13 +31,27 @@ function Content() {
   const verticalParam = searchParams.get("vertical"); // 'farm' | 'meat' | null
   const urlSearchTerm = searchParams.get("search") || "";
 
-  const activeVertical: "all" | "farm" | "meat" =
-    verticalParam === "farm" || verticalParam === "meat" ? verticalParam : "all";
-
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState(urlSearchTerm);
+
+  const currentCategory = useMemo(
+    () =>
+      categories.find(
+        (c) => c.name.toLowerCase() === categoryFilter?.toLowerCase()
+      ),
+    [categories, categoryFilter]
+  );
+
+  // Default strictly to Fresh Farm ('farm') so Farm and Meat never mix;
+  // infer 'meat' only if explicitly requested via ?vertical=meat or a meat ?category= link.
+  const activeVertical: "farm" | "meat" =
+    verticalParam === "farm" || verticalParam === "meat"
+      ? verticalParam
+      : currentCategory?.vertical === "meat"
+        ? "meat"
+        : "farm";
 
   const normalizeImageUrl = (url: string) => {
     if (!url) return "/placeholder.png";
@@ -72,23 +86,21 @@ function Content() {
     setSearchTerm(urlSearchTerm);
   }, [urlSearchTerm]);
 
-  const setVerticalRoute = (nextVertical: "all" | "farm" | "meat") => {
+  const setVerticalRoute = (nextVertical: "farm" | "meat") => {
     const params = new URLSearchParams();
-    if (nextVertical !== "all") params.set("vertical", nextVertical);
+    params.set("vertical", nextVertical);
     if (searchTerm.trim()) params.set("search", searchTerm.trim());
-    const qs = params.toString();
-    router.push(qs ? `/products?${qs}` : "/products");
+    router.push(`/products?${params.toString()}`);
   };
 
   const buildCategoryHref = (catName: string) => {
     const params = new URLSearchParams();
-    if (activeVertical !== "all") params.set("vertical", activeVertical);
+    params.set("vertical", activeVertical);
     params.set("category", catName);
     return `/products?${params.toString()}`;
   };
 
   const visibleCategories = useMemo(() => {
-    if (activeVertical === "all") return categories;
     return categories.filter((c) => (c.vertical || "farm") === activeVertical);
   }, [categories, activeVertical]);
 
@@ -99,8 +111,7 @@ function Content() {
       const prodCategoryName = product.category_name || product.categories?.name || product.category || "";
       const prodVertical = product.vertical || "farm";
 
-      const matchesVertical =
-        activeVertical === "all" ? true : prodVertical === activeVertical;
+      const matchesVertical = prodVertical === activeVertical;
 
       const matchesCategory = categoryFilter
         ? prodCategoryName.toLowerCase() === categoryFilter.toLowerCase()
@@ -116,17 +127,11 @@ function Content() {
     });
   }, [categoryFilter, searchTerm, products, activeVertical]);
 
-  const currentCategory = categories.find(
-    (c) => c.name.toLowerCase() === categoryFilter?.toLowerCase()
-  );
-
   const pageTitle = categoryFilter
     ? `${categoryFilter} Products`
-    : activeVertical === "farm"
-      ? "Fresh Farm Products"
-      : activeVertical === "meat"
-        ? "Fresh Meat Products"
-        : "All Products";
+    : activeVertical === "meat"
+      ? "Fresh Meat Products"
+      : "Fresh Farm Products";
 
   return (
     <div className="container pt-3 sm:pt-5 md:pt-8 pb-24 min-h-screen text-black">
@@ -145,7 +150,10 @@ function Content() {
             <span>{pageTitle}</span>
           </h1>
           <p className="text-gray-500 font-bold text-xs md:text-sm uppercase tracking-wide">
-            Shop from our Fresh Farm &amp; Fresh Meat Products · {filteredProducts.length} items
+            {activeVertical === "meat"
+              ? "Hygienic & Tender Fresh Meat Cuts"
+              : "100% Natural Fresh Farm Products"}{" "}
+            · {filteredProducts.length} items
           </p>
         </div>
 
@@ -154,7 +162,7 @@ function Content() {
             <FontAwesomeIcon icon={faSearch} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search farm fresh, meat, groceries..."
+              placeholder={activeVertical === "meat" ? "Search fresh meat cuts..." : "Search fresh farm products..."}
               className="w-full bg-white border border-gray-200 rounded-xl md:rounded-2xl py-3 md:py-3.5 pl-10 md:pl-12 pr-4 text-xs md:text-sm outline-none focus:ring-2 ring-secondary shadow-sm transition-all font-bold"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -167,25 +175,31 @@ function Content() {
       <div className="mb-5 md:mb-8 space-y-3">
         <VerticalSplitCards
           activeVertical={activeVertical}
-          onSelectVertical={(v) => setVerticalRoute(activeVertical === v ? "all" : v)}
+          onSelectVertical={(v) => setVerticalRoute(v)}
         />
 
         {/* Mobile Category Strip */}
         <div className="flex lg:hidden gap-3 overflow-x-auto scrollbar-hide pb-1">
           <Link
-            href={activeVertical === "all" ? "/products" : `/products?vertical=${activeVertical}`}
+            href={`/products?vertical=${activeVertical}`}
             className={`shrink-0 flex flex-col items-center w-14 text-center ${
               !categoryFilter ? "text-secondary" : "text-gray-600"
             }`}
           >
             <div
               className={`w-12 h-12 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${
-                !categoryFilter ? "border-secondary bg-[#eef6ee]" : "border-gray-200 bg-white"
+                !categoryFilter
+                  ? activeVertical === "meat"
+                    ? "border-rose-500 bg-[#fdf0f0] text-rose-700"
+                    : "border-secondary bg-[#eef6ee] text-secondary"
+                  : "border-gray-200 bg-white"
               }`}
             >
               ALL
             </div>
-            <span className="text-[10px] font-bold mt-1">All</span>
+            <span className="text-[10px] font-bold mt-1">
+              {activeVertical === "meat" ? "All Meat" : "All Farm"}
+            </span>
           </Link>
           {visibleCategories.map((cat) => {
             const isActive = categoryFilter?.toLowerCase() === cat.name.toLowerCase();
@@ -221,16 +235,12 @@ function Content() {
             </h3>
             <div className="flex flex-col gap-2">
               <Link
-                href={activeVertical === "all" ? "/products" : `/products?vertical=${activeVertical}`}
+                href={`/products?vertical=${activeVertical}`}
                 className={`px-4 py-3 rounded-xl font-bold transition-all ${
                   !categoryFilter ? "bg-primary text-black shadow-lg" : "hover:bg-accent text-gray-500"
                 }`}
               >
-                {activeVertical === "farm"
-                  ? "All Fresh Farm"
-                  : activeVertical === "meat"
-                    ? "All Fresh Meat"
-                    : "All Products"}
+                {activeVertical === "meat" ? "All Fresh Meat" : "All Fresh Farm"}
               </Link>
               {visibleCategories.map((cat) => (
                 <Link
@@ -281,48 +291,61 @@ function Content() {
               <div className="text-4xl md:text-6xl mb-4 opacity-20 text-gray-400">📦</div>
               <h3 className="text-lg md:text-xl font-black mb-2">No products found</h3>
               <p className="text-gray-500 mb-6 text-xs md:text-base">
-                Try switching between Fresh Farm and Fresh Meat, or clearing your filters.
+                {searchTerm.trim()
+                  ? `No ${activeVertical === "meat" ? "Fresh Meat" : "Fresh Farm"} products matched "${searchTerm.trim()}".`
+                  : `No ${activeVertical === "meat" ? "Fresh Meat" : "Fresh Farm"} products found in this selection.`}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchTerm("");
-                  router.push("/products");
-                }}
-                className="bg-primary text-black font-black px-6 py-3 md:px-8 md:py-4 rounded-xl shadow-lg hover:opacity-90 transition-all text-sm"
-              >
-                Show All Products
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {(searchTerm.trim() || categoryFilter) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchTerm("");
+                      router.push(`/products?vertical=${activeVertical}`);
+                    }}
+                    className="bg-primary text-black font-black px-6 py-3 md:px-8 md:py-4 rounded-xl shadow-lg hover:opacity-90 transition-all text-sm"
+                  >
+                    {activeVertical === "meat" ? "View All Fresh Meat" : "View All Fresh Farm"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setVerticalRoute(activeVertical === "meat" ? "farm" : "meat")}
+                  className="bg-white border border-gray-200 text-secondary font-black px-6 py-3 md:px-8 md:py-4 rounded-xl shadow-sm hover:shadow transition-all text-sm"
+                >
+                  {searchTerm.trim()
+                    ? `Search in ${activeVertical === "meat" ? "Fresh Farm" : "Fresh Meat"}`
+                    : `Switch to ${activeVertical === "meat" ? "Fresh Farm" : "Fresh Meat"}`}
+                </button>
+              </div>
             </div>
           )}
 
           {/* Switch to Other 50% Vertical Banner */}
-          {activeVertical !== "all" && (
-            <div
-              className={`rounded-2xl p-4 md:p-6 border flex flex-col sm:flex-row items-center justify-between gap-3 ${
-                activeVertical === "meat"
-                  ? "bg-[#eef6ee] border-emerald-200"
-                  : "bg-[#fdf0f0] border-rose-200"
-              }`}
-            >
-              <div>
-                <h4 className="text-sm md:text-base font-black text-gray-900">
-                  {activeVertical === "meat" ? "Fresh Farm Products" : "Fresh Meat Products"}
-                </h4>
-                <p className="text-xs text-gray-600 font-semibold">
-                  Explore the other 50% of MADUR.IN&apos;s fresh catalog
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setVerticalRoute(activeVertical === "meat" ? "farm" : "meat")}
-                className="bg-white border border-gray-200 px-4 py-2 rounded-full text-xs font-black text-secondary shadow-sm hover:shadow flex items-center gap-2 shrink-0"
-              >
-                <span>{activeVertical === "meat" ? "Switch to Farm Products" : "Switch to Fresh Meat"}</span>
-                <FontAwesomeIcon icon={faArrowRight} />
-              </button>
+          <div
+            className={`rounded-2xl p-4 md:p-6 border flex flex-col sm:flex-row items-center justify-between gap-3 ${
+              activeVertical === "meat"
+                ? "bg-[#eef6ee] border-emerald-200"
+                : "bg-[#fdf0f0] border-rose-200"
+            }`}
+          >
+            <div>
+              <h4 className="text-sm md:text-base font-black text-gray-900">
+                {activeVertical === "meat" ? "Fresh Farm Products" : "Fresh Meat Products"}
+              </h4>
+              <p className="text-xs text-gray-600 font-semibold">
+                Explore the other 50% of MADUR.IN&apos;s fresh catalog
+              </p>
             </div>
-          )}
+            <button
+              type="button"
+              onClick={() => setVerticalRoute(activeVertical === "meat" ? "farm" : "meat")}
+              className="bg-white border border-gray-200 px-4 py-2 rounded-full text-xs font-black text-secondary shadow-sm hover:shadow flex items-center gap-2 shrink-0"
+            >
+              <span>{activeVertical === "meat" ? "Switch to Farm Products" : "Switch to Fresh Meat"}</span>
+              <FontAwesomeIcon icon={faArrowRight} />
+            </button>
+          </div>
         </div>
       </div>
     </div>
