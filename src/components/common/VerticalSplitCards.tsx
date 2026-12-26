@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faCheck } from "@fortawesome/free-solid-svg-icons";
 
@@ -18,7 +19,7 @@ const CARDS: Array<{
   line1: string;
   line2: string;
   description: string;
-  icons: string;
+  image: string;
   href: string;
   bgClass: string;
   borderClass: string;
@@ -34,7 +35,7 @@ const CARDS: Array<{
     line1: "Fresh Farm",
     line2: "Products",
     description: "Honey, Ghee, Oils, Snacks, Groceries, Vegetables & Fruits",
-    icons: "🍯🥛🥬",
+    image: "/categories/card-fresh-farm.jpg",
     href: "/products?vertical=farm",
     bgClass: "bg-gradient-to-br from-[#E8F5DF] to-[#f4fbef]",
     borderClass: "border-2 border-[#CFE8BE] hover:border-[#1D6D2C]",
@@ -50,7 +51,7 @@ const CARDS: Array<{
     line1: "Fresh Meat",
     line2: "Products",
     description: "Chicken, Goat Cuts, Pottelu Cuts & Boneless Only",
-    icons: "🍗🥩",
+    image: "/categories/card-fresh-meat.jpg",
     href: "/products?vertical=meat",
     bgClass: "bg-gradient-to-br from-[#FCE4E4] to-[#fff4f4]",
     borderClass: "border-2 border-[#F7CACA] hover:border-[#B91C1C]",
@@ -78,7 +79,7 @@ export default function VerticalSplitCards({
 
         const inner = (
           <div
-            className={`group relative overflow-hidden rounded-2xl md:rounded-3xl transition-all duration-300 shadow-sm hover:shadow-xl active:scale-[0.99] p-4 sm:p-6 md:p-8 min-h-[190px] sm:min-h-[215px] md:min-h-[245px] h-full flex flex-col justify-between gap-4 ${card.bgClass} ${
+            className={`group relative overflow-hidden rounded-2xl md:rounded-3xl transition-all duration-300 shadow-sm hover:shadow-xl active:scale-[0.99] p-4 sm:p-6 md:p-8 min-h-[195px] sm:min-h-[225px] md:min-h-[255px] h-full flex flex-col justify-between gap-2 ${card.bgClass} ${
               isActive ? card.activeRingClass : card.borderClass
             } ${isDimmed ? "opacity-75 hover:opacity-100" : ""}`}
           >
@@ -92,7 +93,7 @@ export default function VerticalSplitCards({
             )}
 
             {/* Top Content: Pill Badge + Title + Description */}
-            <div className="space-y-1.5 sm:space-y-2">
+            <div className="relative z-10 space-y-1.5 sm:space-y-2">
               <span
                 className={`inline-block text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full ${card.badgeClass}`}
               >
@@ -114,20 +115,32 @@ export default function VerticalSplitCards({
               </p>
             </div>
 
-            {/* Bottom Row: Arrow CTA + Food Icons */}
-            <div className="flex items-center justify-between pt-1">
+            {/* Bottom Row: Arrow CTA + Real Studio Image */}
+            <div className="relative z-10 flex items-end justify-between gap-1 pt-1">
               <div
-                className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full ${card.btnBgClass} text-white flex items-center justify-center shadow-md group-hover:translate-x-1 transition-transform shrink-0`}
+                className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full ${card.btnBgClass} text-white flex items-center justify-center shadow-md group-hover:translate-x-1 transition-transform shrink-0 mb-0.5`}
               >
                 <FontAwesomeIcon icon={faArrowRight} className="text-xs md:text-sm" />
               </div>
 
-              <span
-                className="text-xl sm:text-3xl md:text-4xl leading-none select-none tracking-tight"
-                aria-hidden="true"
+              <div
+                className="relative w-24 h-20 sm:w-36 sm:h-24 md:w-48 md:h-32 -mr-2 -mb-2 sm:-mr-3 sm:-mb-3 md:-mr-4 md:-mb-4 shrink-0 overflow-hidden pointer-events-none"
+                style={{
+                  WebkitMaskImage:
+                    "radial-gradient(ellipse 92% 88% at 62% 62%, #000 62%, transparent 98%)",
+                  maskImage:
+                    "radial-gradient(ellipse 92% 88% at 62% 62%, #000 62%, transparent 98%)",
+                }}
               >
-                {card.icons}
-              </span>
+                <Image
+                  src={card.image}
+                  alt={`${card.line1} ${card.line2}`}
+                  fill
+                  className="object-cover object-[88%_72%] group-hover:scale-105 transition-transform duration-500"
+                  sizes="(max-width: 640px) 120px, (max-width: 1024px) 180px, 240px"
+                  unoptimized
+                />
+              </div>
             </div>
           </div>
         );
