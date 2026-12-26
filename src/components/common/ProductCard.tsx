@@ -80,6 +80,7 @@ export default function ProductCard({ product }: { product: Product }) {
       price,
       image: displayImage,
       category: displayCategory,
+      vertical: isMeat ? "meat" : "farm",
     });
   };
 

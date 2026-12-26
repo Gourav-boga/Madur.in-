@@ -14,6 +14,7 @@ export async function placeOrderAction(orderData: {
   customer_phone: string;
   customer_email: string;
   location_link?: string;
+  meat_community?: string;
   delivery_charge: number;
   items: {
     product_id: string;
@@ -70,7 +71,12 @@ export async function placeOrderAction(orderData: {
       await mysql.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_email VARCHAR(255)`);
       await mysql.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS location_link TEXT`);
       await mysql.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_charge DECIMAL(10, 2) DEFAULT 0.00`);
+      await mysql.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS meat_community VARCHAR(255) DEFAULT NULL`);
     } catch (e) { /* ignore */ }
+
+    const formattedShippingAddress = orderData.meat_community
+      ? `[Meat Community: ${orderData.meat_community}] ${orderData.shipping_address}`
+      : orderData.shipping_address;
 
     // 3. Insert Order
     const orderResult: any = await mysql.insert('orders', {
@@ -78,8 +84,9 @@ export async function placeOrderAction(orderData: {
       customer_name: orderData.customer_name,
       customer_phone: orderData.customer_phone,
       customer_email: orderData.customer_email,
-      shipping_address: orderData.shipping_address,
+      shipping_address: formattedShippingAddress,
       location_link: orderData.location_link,
+      meat_community: orderData.meat_community || null,
       total_amount: orderData.total_amount,
       delivery_charge: orderData.delivery_charge,
       payment_method: orderData.payment_method,

@@ -90,9 +90,19 @@ export default function HomeContent() {
 
         {/* 50/50 Main Shopping Entry Cards */}
         <div>
-          <p className="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2.5">
-            Shop By — Fresh Farm &amp; Fresh Meat
-          </p>
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <p className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-gray-400">
+                Main Shopping Entry Points
+              </p>
+              <h2 className="text-lg sm:text-2xl font-black text-[#222222] leading-tight">
+                Choose Your Fresh Store
+              </h2>
+            </div>
+            <span className="text-[11px] sm:text-xs font-bold text-[#1D6D2C] bg-[#eef6ee] border border-[#CFE8BE] px-3 py-1 rounded-full shrink-0">
+              Click either card
+            </span>
+          </div>
           <VerticalSplitCards />
         </div>
       </section>

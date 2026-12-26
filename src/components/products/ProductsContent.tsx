@@ -4,7 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useState, useMemo, useEffect } from "react";
 import ProductCard from "@/components/common/ProductCard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFilter, faSearch, faBox, faArrowRight } from "@fortawesome/free-solid-svg-icons";
+import { faFilter, faSearch, faBox, faArrowRight, faMapMarkerAlt, faCheck, faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -32,6 +32,13 @@ function Content() {
 
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [meatLocations, setMeatLocations] = useState<Array<{ id: number; name: string; area?: string | null }>>([]);
+  const [meatLocationsLoaded, setMeatLocationsLoaded] = useState(false);
+  const [selectedCommunity, setSelectedCommunity] = useState<string>("");
+  const [draftCommunity, setDraftCommunity] = useState<string>("");
+  const [communityError, setCommunityError] = useState(false);
+  const [isChangingCommunity, setIsChangingCommunity] = useState(false);
+  const [communityReady, setCommunityReady] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState(urlSearchTerm);
 
@@ -59,21 +66,38 @@ function Content() {
   };
 
   useEffect(() => {
+    const saved = localStorage.getItem("madur_meat_community") || "";
+    setSelectedCommunity(saved);
+    setDraftCommunity(saved);
+    setCommunityReady(true);
+
     async function fetchData() {
       setIsLoading(true);
       try {
-        const [catRes, prodRes] = await Promise.all([
+        const [catRes, prodRes, locRes] = await Promise.all([
           fetch("/api/categoryList", { cache: "no-store" }),
           fetch("/api/productList", { cache: "no-store" }),
+          fetch("/api/meatLocations", { cache: "no-store" }),
         ]);
 
         const catData = await catRes.json();
         const prodData = await prodRes.json();
+        const locData = locRes.ok ? await locRes.json() : [];
 
         setCategories(Array.isArray(catData) ? catData : []);
         setProducts(Array.isArray(prodData) ? prodData : []);
+        const validLocs = Array.isArray(locData) ? locData : [];
+        setMeatLocations(validLocs);
+        setMeatLocationsLoaded(true);
+
+        if (saved && validLocs.length > 0 && !validLocs.some((l: any) => l.name === saved)) {
+          localStorage.removeItem("madur_meat_community");
+          setSelectedCommunity("");
+          setDraftCommunity("");
+        }
       } catch (err) {
         console.error("Failed to fetch products:", err);
+        setMeatLocationsLoaded(true);
       } finally {
         setIsLoading(false);
       }
@@ -132,8 +156,160 @@ function Content() {
       ? "Fresh Meat Products"
       : "Fresh Farm Products";
 
+  const handleConfirmCommunity = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draftCommunity.trim()) {
+      setCommunityError(true);
+      return;
+    }
+    setCommunityError(false);
+    localStorage.setItem("madur_meat_community", draftCommunity.trim());
+    setSelectedCommunity(draftCommunity.trim());
+    setIsChangingCommunity(false);
+  };
+
+  const shouldPromptCommunity =
+    activeVertical === "meat" &&
+    communityReady &&
+    (!selectedCommunity || isChangingCommunity);
+
+  if (shouldPromptCommunity) {
+    return (
+      <div className="min-h-[75vh] bg-gradient-to-br from-[#fdf8f0] via-white to-[#fdf0f0] py-10 md:py-16 px-4 flex items-center justify-center text-black">
+        <div className="w-full max-w-md bg-white rounded-[2rem] border-2 border-rose-100 shadow-2xl p-6 sm:p-8 space-y-6">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-xs font-black text-rose-700">
+              <span>🥩</span> Fresh Meat Delivery
+            </span>
+            {isChangingCommunity && selectedCommunity ? (
+              <button
+                type="button"
+                onClick={() => setIsChangingCommunity(false)}
+                className="text-xs font-bold text-gray-500 hover:text-gray-900"
+              >
+                Cancel
+              </button>
+            ) : (
+              <Link href="/" className="text-xs font-bold text-gray-500 hover:text-gray-900">
+                ← Home
+              </Link>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 leading-tight">
+              Select Your Community
+            </h1>
+            <p className="text-xs sm:text-sm text-gray-500 font-semibold">
+              Choose the community or delivery location where Fresh Meat is currently available.
+            </p>
+          </div>
+
+          {!meatLocationsLoaded ? (
+            <div className="py-8 flex justify-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-rose-600" />
+            </div>
+          ) : meatLocations.length === 0 ? (
+            <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-5 text-center space-y-3">
+              <p className="text-sm font-black text-rose-900">
+                No Fresh Meat communities available right now
+              </p>
+              <p className="text-xs font-semibold text-rose-700/80">
+                Delivery locations are managed from Admin → Meat Locations. Please check back shortly or shop Fresh Farm products.
+              </p>
+              <Link
+                href="/products?vertical=farm"
+                className="inline-flex items-center justify-center gap-2 bg-[#1D6D2C] text-white font-black px-5 py-3 rounded-xl text-xs uppercase tracking-wider shadow"
+              >
+                Browse Fresh Farm Products
+                <FontAwesomeIcon icon={faArrowRight} />
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={handleConfirmCommunity} className="space-y-5">
+              <div className="space-y-2">
+                <label className="block text-[11px] font-black uppercase tracking-wider text-gray-600">
+                  Your Community
+                </label>
+                <div className="relative">
+                  <FontAwesomeIcon
+                    icon={faMapMarkerAlt}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#1D6D2C] text-base pointer-events-none"
+                  />
+                  <select
+                    value={draftCommunity}
+                    onChange={(e) => {
+                      setDraftCommunity(e.target.value);
+                      setCommunityError(false);
+                    }}
+                    className="w-full appearance-none bg-white border-2 border-[#1D6D2C] rounded-2xl py-3.5 pl-11 pr-10 text-sm font-bold text-gray-800 outline-none focus:ring-4 focus:ring-[#1D6D2C]/15 cursor-pointer"
+                  >
+                    <option value="">Select your community</option>
+                    {meatLocations.map((loc) => (
+                      <option key={loc.id} value={loc.name}>
+                        {loc.area && !loc.name.toLowerCase().includes(loc.area.toLowerCase())
+                          ? `${loc.name} (${loc.area})`
+                          : loc.name}
+                      </option>
+                    ))}
+                  </select>
+                  <FontAwesomeIcon
+                    icon={faChevronDown}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 text-xs pointer-events-none"
+                  />
+                </div>
+                {communityError && (
+                  <p className="text-xs font-bold text-rose-600">
+                    Please choose your community to continue.
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-[#1D6D2C] hover:bg-[#165522] text-white font-black py-4 rounded-2xl shadow-lg transition-all active:scale-[0.99] flex items-center justify-center gap-2 text-sm cursor-pointer"
+              >
+                <span>Start Shopping</span>
+                <FontAwesomeIcon icon={faArrowRight} />
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container pt-3 sm:pt-5 md:pt-8 pb-24 min-h-screen text-black">
+      {/* Selected Meat Community Banner (Fresh Meat Only) */}
+      {activeVertical === "meat" && selectedCommunity && (
+        <div className="mb-4 rounded-2xl bg-[#fdf0f0] border border-rose-200 px-4 py-2.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs shrink-0">
+              <FontAwesomeIcon icon={faMapMarkerAlt} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-wider text-rose-700 leading-none mb-0.5">
+                Delivering Fresh Meat To
+              </p>
+              <p className="text-xs sm:text-sm font-black text-gray-900 truncate">
+                {selectedCommunity}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDraftCommunity(selectedCommunity);
+              setIsChangingCommunity(true);
+            }}
+            className="bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-full text-xs font-black shadow-sm shrink-0"
+          >
+            Change
+          </button>
+        </div>
+      )}
+
       {/* Header & Search */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-5 md:mb-8 gap-4">
         <div>
@@ -170,15 +346,15 @@ function Content() {
         </div>
       </div>
 
-      {/* Highlighted Category Strip (Mobile / Tablet) */}
+      {/* Clean Category Strip (Mobile / Tablet) — Pill Reset in Header + Unclipped Photo Circles */}
       <div
-        className={`mb-5 md:mb-8 lg:hidden rounded-2xl border-2 p-3.5 shadow-sm space-y-2.5 ${
+        className={`mb-5 md:mb-8 lg:hidden rounded-2xl border p-3.5 shadow-sm space-y-3 ${
           activeVertical === "meat"
-            ? "bg-gradient-to-br from-[#fdf0f0] to-[#fff8f8] border-rose-200"
-            : "bg-gradient-to-br from-[#eef6ee] to-[#f8fcf8] border-emerald-200"
+            ? "bg-gradient-to-br from-[#fdf0f0] to-[#fff9f9] border-rose-200"
+            : "bg-gradient-to-br from-[#eef6ee] to-[#f9fcf9] border-emerald-200"
         }`}
       >
-        <div className="flex items-center justify-between px-0.5">
+        <div className="flex items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-2">
             <span
               className={`w-1.5 h-4 rounded-full ${
@@ -186,81 +362,51 @@ function Content() {
               }`}
             />
             <span
-              className={`text-[11px] font-black uppercase tracking-wider ${
-                activeVertical === "meat" ? "text-rose-900" : "text-[#14451F]"
+              className={`text-xs font-black uppercase tracking-wider ${
+                activeVertical === "meat" ? "text-rose-950" : "text-[#14451F]"
               }`}
             >
-              {activeVertical === "meat" ? "Fresh Meat Categories" : "Fresh Farm Categories"}
+              {activeVertical === "meat" ? "Meat Categories" : "Farm Categories"}
             </span>
           </div>
-          <span
-            className={`text-[10px] font-extrabold bg-white px-2.5 py-0.5 rounded-full border ${
-              activeVertical === "meat"
-                ? "text-rose-700 border-rose-200"
-                : "text-secondary border-emerald-200"
-            }`}
-          >
-            {visibleCategories.length} categories
-          </span>
-        </div>
 
-        <div className="flex gap-2.5 overflow-x-auto scrollbar-hide pb-0.5">
           <Link
             href={`/products?vertical=${activeVertical}`}
-            className={`shrink-0 flex flex-col items-center w-20 p-1.5 rounded-xl transition-all text-center ${
+            className={`px-3 py-1 rounded-full text-xs font-black transition-all flex items-center gap-1.5 shrink-0 ${
               !categoryFilter
                 ? activeVertical === "meat"
-                  ? "bg-white ring-2 ring-rose-600 shadow-md"
-                  : "bg-white ring-2 ring-secondary shadow-md"
-                : "bg-white/75 border border-white hover:bg-white"
+                  ? "bg-rose-600 text-white shadow-sm"
+                  : "bg-secondary text-white shadow-sm"
+                : activeVertical === "meat"
+                  ? "bg-white text-rose-700 border border-rose-200"
+                  : "bg-white text-secondary border border-emerald-200"
             }`}
           >
-            <div
-              className={`w-14 h-14 rounded-full flex items-center justify-center text-xs font-black shadow-sm ${
-                !categoryFilter
-                  ? activeVertical === "meat"
-                    ? "bg-rose-600 text-white"
-                    : "bg-secondary text-white"
-                  : activeVertical === "meat"
-                    ? "bg-rose-50 text-rose-700 border border-rose-200"
-                    : "bg-emerald-50 text-secondary border border-emerald-200"
-              }`}
-            >
-              ALL
-            </div>
-            <span
-              className={`text-[11px] font-black mt-1.5 leading-tight ${
-                !categoryFilter
-                  ? activeVertical === "meat"
-                    ? "text-rose-700"
-                    : "text-secondary"
-                  : "text-gray-700"
-              }`}
-            >
-              {activeVertical === "meat" ? "All Meat" : "All Farm"}
+            {!categoryFilter && <FontAwesomeIcon icon={faCheck} className="text-[10px]" />}
+            <span>
+              {activeVertical === "meat" ? "All Meat" : "All Farm"} ({visibleCategories.length})
             </span>
           </Link>
+        </div>
+
+        <div className="flex gap-3 overflow-x-auto scrollbar-hide px-1.5 py-1.5">
           {visibleCategories.map((cat) => {
             const isActive = categoryFilter?.toLowerCase() === cat.name.toLowerCase();
             return (
               <Link
                 key={cat.id}
                 href={buildCategoryHref(cat.name)}
-                className={`shrink-0 flex flex-col items-center w-20 p-1.5 rounded-xl transition-all text-center ${
-                  isActive
-                    ? activeVertical === "meat"
-                      ? "bg-white ring-2 ring-rose-600 shadow-md"
-                      : "bg-white ring-2 ring-secondary shadow-md"
-                    : "bg-white/75 border border-white hover:bg-white"
-                }`}
+                className="shrink-0 flex flex-col items-center w-16 text-center group"
               >
                 <div
-                  className={`w-14 h-14 rounded-full border-2 relative overflow-hidden bg-white shadow-sm ${
+                  className={`w-14 h-14 rounded-full relative overflow-hidden bg-white shadow-md transition-all ${
                     isActive
                       ? activeVertical === "meat"
-                        ? "border-rose-500"
-                        : "border-secondary"
-                      : "border-white"
+                        ? "border-2 border-rose-600 ring-4 ring-rose-500/20 scale-105"
+                        : "border-2 border-secondary ring-4 ring-emerald-500/20 scale-105"
+                      : activeVertical === "meat"
+                        ? "border-2 border-white ring-1 ring-rose-200 group-hover:scale-105"
+                        : "border-2 border-white ring-1 ring-emerald-200 group-hover:scale-105"
                   }`}
                 >
                   <SafeImg src={normalizeImageUrl(cat.image_url || cat.image)} alt={cat.name} />
@@ -269,8 +415,8 @@ function Content() {
                   className={`text-[11px] font-extrabold mt-1.5 leading-tight line-clamp-2 ${
                     isActive
                       ? activeVertical === "meat"
-                        ? "text-rose-700"
-                        : "text-secondary"
+                        ? "text-rose-700 underline"
+                        : "text-secondary underline"
                       : "text-gray-800"
                   }`}
                 >

@@ -43,6 +43,15 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
   const [locationLink, setLocationLink] = useState("");
   const [isLocating, setIsLocating] = useState(false);
 
+  // Fresh Meat community support (only used when cart contains Fresh Meat items)
+  const [meatCommunity, setMeatCommunity] = useState("");
+  const [meatLocations, setMeatLocations] = useState<Array<{ id: number; name: string; area?: string | null }>>([]);
+  const hasMeatItems = cart.some(
+    (item) =>
+      item.vertical === "meat" ||
+      /chicken|goat|pottelu|boneless|meat/i.test(item.category || "")
+  );
+
   // Force Online Payment only
   const [paymentMethod, setPaymentMethod] = useState("Online Payment");
   const [error, setError] = useState("");
@@ -69,6 +78,16 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
           setDeliveryCharge(parseFloat(data.delivery_charge));
         }
       });
+
+      // Load saved meat community & active locations if cart has meat products
+      const savedCommunity = localStorage.getItem("madur_meat_community") || "";
+      if (savedCommunity) setMeatCommunity(savedCommunity);
+      fetch("/api/meatLocations", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : []))
+        .then((rows) => {
+          if (Array.isArray(rows)) setMeatLocations(rows);
+        })
+        .catch(() => {});
 
       return () => {
         const existingScript = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
@@ -117,7 +136,8 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       phone: customerPhone,
       email: customerEmail,
       address: address,
-      location: locationLink
+      location: locationLink,
+      meatCommunity: hasMeatItems ? meatCommunity : undefined
     };
     
     // Use frozen data if available, otherwise fallback to current state
@@ -230,6 +250,13 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       return;
     }
 
+    if (hasMeatItems && meatLocations.length > 0 && !meatCommunity) {
+      setError("Please select your Fresh Meat delivery community.");
+      const form = document.querySelector('.custom-scrollbar');
+      if (form) form.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     setIsLoading(true);
     setError("");
 
@@ -255,6 +282,7 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       customer_phone: customerPhone,
       customer_email: customerEmail,
       location_link: locationLink,
+      meat_community: hasMeatItems && meatCommunity ? meatCommunity : undefined,
       items: cart.map(item => ({
         product_id: item.id,
         quantity: item.quantity,
@@ -425,6 +453,31 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
               onChange={e => setCustomerPhone(e.target.value)}
             />
           </div>
+
+          {hasMeatItems && (
+            <div className="bg-[#fdf0f0] border border-rose-200 rounded-2xl p-4 space-y-2">
+              <label className="text-[10px] font-black text-rose-800 uppercase tracking-widest flex items-center gap-1.5">
+                <FontAwesomeIcon icon={faMapMarkerAlt} />
+                Fresh Meat Delivery Community *
+              </label>
+              <select
+                value={meatCommunity}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setMeatCommunity(val);
+                  if (val) localStorage.setItem("madur_meat_community", val);
+                }}
+                className="w-full bg-white border border-rose-200 rounded-xl py-3 px-4 text-sm font-bold text-gray-800 outline-none focus:border-rose-500"
+              >
+                <option value="">Select your community</option>
+                {meatLocations.map((loc) => (
+                  <option key={loc.id} value={loc.name}>
+                    {loc.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest ml-1 mb-2 block">Delivery Address</label>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBox, faShoppingBag, faPlus, faSignOutAlt, faCog, faChartLine, faUsers, faImages, faQuoteLeft, faCheckCircle } from "@fortawesome/free-solid-svg-icons";
+import { faBox, faShoppingBag, faPlus, faSignOutAlt, faCog, faChartLine, faUsers, faImages, faQuoteLeft, faCheckCircle, faMapMarkerAlt } from "@fortawesome/free-solid-svg-icons";
 
 
 export default function AdminDashboard() {
@@ -364,6 +364,10 @@ export default function AdminDashboard() {
               <Link href="/admin/categories" className="w-full bg-secondary text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
                 <FontAwesomeIcon icon={faPlus} />
                 Categories
+              </Link>
+              <Link href="/admin/locations" className="w-full bg-rose-600 text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+                <FontAwesomeIcon icon={faMapMarkerAlt} />
+                Meat Locations
               </Link>
               <Link href="/admin/hero" className="w-full bg-purple-600 text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
                 <FontAwesomeIcon icon={faImages} />
