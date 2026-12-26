@@ -15,13 +15,14 @@ interface VerticalSplitCardsProps {
 
 const CARDS: Array<{
   key: "farm" | "meat";
-  badge: string;
+  badge?: string;
   line1: string;
   line2: string;
   description: string;
   image: string;
   href: string;
   bgClass: string;
+  fadeFromClass: string;
   borderClass: string;
   badgeClass: string;
   activeRingClass: string;
@@ -31,15 +32,15 @@ const CARDS: Array<{
 }> = [
   {
     key: "farm",
-    badge: "100% Natural",
     line1: "Fresh Farm",
     line2: "Products",
     description: "Honey, Ghee, Oils, Snacks, Groceries, Vegetables & Fruits",
     image: "/categories/card-fresh-farm.jpg",
     href: "/products?vertical=farm",
-    bgClass: "bg-gradient-to-br from-[#E8F5DF] to-[#f4fbef]",
-    borderClass: "border-2 border-[#CFE8BE] hover:border-[#1D6D2C]",
-    badgeClass: "text-[#1D6D2C] bg-white/90 border border-[#CFE8BE]",
+    bgClass: "bg-[#DCEAD0]",
+    fadeFromClass: "from-[#DCEAD0]",
+    borderClass: "border-2 border-[#C5DDB3] hover:border-[#1D6D2C]",
+    badgeClass: "text-[#1D6D2C] bg-white/90 border border-[#C5DDB3]",
     activeRingClass: "ring-2 ring-[#1D6D2C] border-2 border-[#1D6D2C] shadow-lg",
     titleColorClass: "text-[#14451F]",
     descColorClass: "text-[#285e33]",
@@ -53,9 +54,10 @@ const CARDS: Array<{
     description: "Chicken, Goat Cuts, Pottelu Cuts & Boneless Only",
     image: "/categories/card-fresh-meat.jpg",
     href: "/products?vertical=meat",
-    bgClass: "bg-gradient-to-br from-[#FCE4E4] to-[#fff4f4]",
-    borderClass: "border-2 border-[#F7CACA] hover:border-[#B91C1C]",
-    badgeClass: "text-[#B91C1C] bg-white/90 border border-[#F7CACA]",
+    bgClass: "bg-[#F7DCDA]",
+    fadeFromClass: "from-[#F7DCDA]",
+    borderClass: "border-2 border-[#EFC7C4] hover:border-[#B91C1C]",
+    badgeClass: "text-[#B91C1C] bg-white/90 border border-[#EFC7C4]",
     activeRingClass: "ring-2 ring-[#B91C1C] border-2 border-[#B91C1C] shadow-lg",
     titleColorClass: "text-[#5C1414]",
     descColorClass: "text-[#7f1d1d]",
@@ -79,10 +81,34 @@ export default function VerticalSplitCards({
 
         const inner = (
           <div
-            className={`group relative overflow-hidden rounded-2xl md:rounded-3xl transition-all duration-300 shadow-sm hover:shadow-xl active:scale-[0.99] p-4 sm:p-6 md:p-8 min-h-[195px] sm:min-h-[225px] md:min-h-[255px] h-full flex flex-col justify-between gap-2 ${card.bgClass} ${
+            className={`group relative overflow-hidden rounded-2xl md:rounded-3xl transition-all duration-300 shadow-sm hover:shadow-xl active:scale-[0.99] p-4 sm:p-6 md:p-8 min-h-[225px] sm:min-h-[250px] md:min-h-[285px] h-full flex flex-col justify-between ${card.bgClass} ${
               isActive ? card.activeRingClass : card.borderClass
             } ${isDimmed ? "opacity-75 hover:opacity-100" : ""}`}
           >
+            {/* Full-Width Bottom Studio Photo Layer — Melts Seamlessly Into Matching Pastel Card */}
+            <div
+              className="absolute inset-x-0 bottom-0 h-[135px] sm:h-[160px] md:h-[195px] pointer-events-none"
+              style={{
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 34%, #000 55%, #000 100%)",
+                maskImage:
+                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 34%, #000 55%, #000 100%)",
+              }}
+            >
+              <Image
+                src={card.image}
+                alt={`${card.line1} ${card.line2}`}
+                fill
+                className="object-cover object-right-bottom group-hover:scale-105 transition-transform duration-500"
+                sizes="(max-width: 640px) 220px, (max-width: 1024px) 360px, 520px"
+                unoptimized
+              />
+              {/* Soft Left Fade So Arrow CTA Never Clashes With Photo Edges */}
+              <div
+                className={`absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r ${card.fadeFromClass} via-transparent to-transparent opacity-70`}
+              />
+            </div>
+
             {/* Active Check Badge (when filtering) */}
             {isActive && (
               <span
@@ -92,13 +118,17 @@ export default function VerticalSplitCards({
               </span>
             )}
 
-            {/* Top Content: Pill Badge + Title + Description */}
-            <div className="relative z-10 space-y-1.5 sm:space-y-2">
-              <span
-                className={`inline-block text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full ${card.badgeClass}`}
-              >
-                {card.badge}
-              </span>
+            {/* Top Content: Optional Badge + Title + Description */}
+            <div className="relative z-10 space-y-1.5 sm:space-y-2 pb-24 sm:pb-24 md:pb-28">
+              <div className="min-h-[22px] flex items-center">
+                {card.badge ? (
+                  <span
+                    className={`inline-block text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full ${card.badgeClass}`}
+                  >
+                    {card.badge}
+                  </span>
+                ) : null}
+              </div>
 
               <h3
                 className={`text-lg sm:text-2xl md:text-3xl font-black leading-[1.1] tracking-tight ${card.titleColorClass}`}
@@ -109,37 +139,18 @@ export default function VerticalSplitCards({
               </h3>
 
               <p
-                className={`text-[11px] sm:text-xs md:text-sm font-semibold leading-snug ${card.descColorClass}`}
+                className={`text-[11px] sm:text-xs md:text-sm font-semibold leading-snug max-w-[95%] md:max-w-[75%] ${card.descColorClass}`}
               >
                 {card.description}
               </p>
             </div>
 
-            {/* Bottom Row: Arrow CTA + Real Studio Image */}
-            <div className="relative z-10 flex items-end justify-between gap-1 pt-1">
+            {/* Bottom-Left Arrow CTA */}
+            <div className="relative z-10 flex items-center">
               <div
-                className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full ${card.btnBgClass} text-white flex items-center justify-center shadow-md group-hover:translate-x-1 transition-transform shrink-0 mb-0.5`}
+                className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full ${card.btnBgClass} text-white flex items-center justify-center shadow-md group-hover:translate-x-1 transition-transform shrink-0`}
               >
                 <FontAwesomeIcon icon={faArrowRight} className="text-xs md:text-sm" />
-              </div>
-
-              <div
-                className="relative w-24 h-20 sm:w-36 sm:h-24 md:w-48 md:h-32 -mr-2 -mb-2 sm:-mr-3 sm:-mb-3 md:-mr-4 md:-mb-4 shrink-0 overflow-hidden pointer-events-none"
-                style={{
-                  WebkitMaskImage:
-                    "radial-gradient(ellipse 92% 88% at 62% 62%, #000 62%, transparent 98%)",
-                  maskImage:
-                    "radial-gradient(ellipse 92% 88% at 62% 62%, #000 62%, transparent 98%)",
-                }}
-              >
-                <Image
-                  src={card.image}
-                  alt={`${card.line1} ${card.line2}`}
-                  fill
-                  className="object-cover object-[88%_72%] group-hover:scale-105 transition-transform duration-500"
-                  sizes="(max-width: 640px) 120px, (max-width: 1024px) 180px, 240px"
-                  unoptimized
-                />
               </div>
             </div>
           </div>
