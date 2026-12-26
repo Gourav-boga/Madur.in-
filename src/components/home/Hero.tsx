@@ -89,7 +89,7 @@ export default function Hero() {
         }}
         pagination={{ clickable: true }}
         loop={slides.length > 1}
-        className="w-full h-full"
+        className="w-full h-full hero-swiper"
       >
         {slides.map((slide, index) => {
           const href = slide.target_url || "/products";

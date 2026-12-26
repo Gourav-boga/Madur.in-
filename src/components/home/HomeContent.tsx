@@ -14,6 +14,7 @@ import {
   faTruck,
 } from "@fortawesome/free-solid-svg-icons";
 import ProductCard from "@/components/common/ProductCard";
+import VerticalSplitCards from "@/components/common/VerticalSplitCards";
 import HomeBanners from "@/components/home/HomeBanners";
 import Link from "next/link";
 import Image from "next/image";
@@ -147,47 +148,7 @@ export default function HomeContent() {
           <p className="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2.5">
             Shop By — Fresh Farm &amp; Fresh Meat
           </p>
-          <div className="grid grid-cols-2 gap-3 md:gap-6">
-            <Link
-              href="/products?vertical=farm"
-              className="group bg-[#eef6ee] border border-emerald-200 hover:border-secondary rounded-2xl p-3.5 md:p-6 flex items-center justify-between gap-3 shadow-sm hover:shadow-lg transition-all active:scale-[0.99]"
-            >
-              <div className="min-w-0">
-                <span className="inline-block text-[9px] md:text-[10px] font-black uppercase tracking-widest text-secondary bg-white/80 px-2 py-0.5 rounded-full mb-1">
-                  50% Farm
-                </span>
-                <h2 className="text-sm sm:text-lg md:text-2xl font-black text-[#1b4d2a] leading-tight">
-                  Fresh Farm
-                </h2>
-                <p className="text-[10px] md:text-xs font-semibold text-emerald-800 truncate mt-0.5">
-                  Natural, Dairy, Honey &amp; Oils
-                </p>
-              </div>
-              <div className="w-8 h-8 md:w-11 md:h-11 rounded-full bg-secondary text-white flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform shadow">
-                <FontAwesomeIcon icon={faArrowRight} className="text-xs md:text-sm" />
-              </div>
-            </Link>
-
-            <Link
-              href="/products?vertical=meat"
-              className="group bg-[#fdf0f0] border border-rose-200 hover:border-rose-600 rounded-2xl p-3.5 md:p-6 flex items-center justify-between gap-3 shadow-sm hover:shadow-lg transition-all active:scale-[0.99]"
-            >
-              <div className="min-w-0">
-                <span className="inline-block text-[9px] md:text-[10px] font-black uppercase tracking-widest text-rose-700 bg-white/80 px-2 py-0.5 rounded-full mb-1">
-                  50% Meat
-                </span>
-                <h2 className="text-sm sm:text-lg md:text-2xl font-black text-rose-950 leading-tight">
-                  Fresh Meat
-                </h2>
-                <p className="text-[10px] md:text-xs font-semibold text-rose-700 truncate mt-0.5">
-                  Hygienic &amp; Tender Cuts
-                </p>
-              </div>
-              <div className="w-8 h-8 md:w-11 md:h-11 rounded-full bg-rose-700 text-white flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform shadow">
-                <FontAwesomeIcon icon={faArrowRight} className="text-xs md:text-sm" />
-              </div>
-            </Link>
-          </div>
+          <VerticalSplitCards />
         </div>
       </section>
 

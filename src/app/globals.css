@@ -69,3 +69,22 @@ nextjs-portal,
   display: none !important;
 }
 
+/* Keep hero pagination dots cleanly aligned on the bottom-right away from the CTA button */
+.hero-swiper .swiper-pagination {
+  bottom: 10px !important;
+  right: 16px !important;
+  left: auto !important;
+  width: auto !important;
+}
+
+.hero-swiper .swiper-pagination-bullet {
+  background: rgba(255, 255, 255, 0.75) !important;
+  opacity: 1 !important;
+}
+
+.hero-swiper .swiper-pagination-bullet-active {
+  background: #2F6B3F !important;
+  width: 18px !important;
+  border-radius: 9999px !important;
+}
+

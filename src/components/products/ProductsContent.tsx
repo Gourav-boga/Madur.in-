@@ -3,8 +3,9 @@
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useState, useMemo, useEffect } from "react";
 import ProductCard from "@/components/common/ProductCard";
+import VerticalSplitCards from "@/components/common/VerticalSplitCards";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFilter, faSearch, faBox, faLeaf, faDrumstickBite, faArrowRight, faCheck } from "@fortawesome/free-solid-svg-icons";
+import { faFilter, faSearch, faBox, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -164,69 +165,10 @@ function Content() {
 
       {/* Equal 50/50 Vertical Switcher (Fresh Farm | Fresh Meat) */}
       <div className="mb-5 md:mb-8 space-y-3">
-        <div className="grid grid-cols-2 gap-2.5 md:gap-4">
-          <button
-            type="button"
-            onClick={() => setVerticalRoute(activeVertical === "farm" ? "all" : "farm")}
-            className={`p-3 md:p-4 rounded-2xl border-2 text-left transition-all flex items-center justify-between gap-2 ${
-              activeVertical === "farm"
-                ? "bg-secondary text-white border-secondary shadow-lg"
-                : "bg-white text-gray-800 border-gray-200 hover:border-secondary/50"
-            }`}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className={`w-8 h-8 md:w-10 md:h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                  activeVertical === "farm" ? "bg-white/20 text-white" : "bg-[#eef6ee] text-secondary"
-                }`}
-              >
-                <FontAwesomeIcon icon={faLeaf} />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs md:text-base font-black leading-tight truncate">Fresh Farm Products</div>
-                <div className={`text-[10px] md:text-xs font-semibold ${activeVertical === "farm" ? "text-white/80" : "text-gray-500"}`}>
-                  50% Natural &amp; Dairy
-                </div>
-              </div>
-            </div>
-            {activeVertical === "farm" && (
-              <span className="w-6 h-6 rounded-full bg-white text-secondary flex items-center justify-center text-xs shrink-0">
-                <FontAwesomeIcon icon={faCheck} />
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setVerticalRoute(activeVertical === "meat" ? "all" : "meat")}
-            className={`p-3 md:p-4 rounded-2xl border-2 text-left transition-all flex items-center justify-between gap-2 ${
-              activeVertical === "meat"
-                ? "bg-rose-700 text-white border-rose-700 shadow-lg"
-                : "bg-white text-gray-800 border-gray-200 hover:border-rose-300"
-            }`}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className={`w-8 h-8 md:w-10 md:h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                  activeVertical === "meat" ? "bg-white/20 text-white" : "bg-[#fdf0f0] text-rose-700"
-                }`}
-              >
-                <FontAwesomeIcon icon={faDrumstickBite} />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs md:text-base font-black leading-tight truncate">Fresh Meat Products</div>
-                <div className={`text-[10px] md:text-xs font-semibold ${activeVertical === "meat" ? "text-white/80" : "text-gray-500"}`}>
-                  50% Hygienic Cuts
-                </div>
-              </div>
-            </div>
-            {activeVertical === "meat" && (
-              <span className="w-6 h-6 rounded-full bg-white text-rose-700 flex items-center justify-center text-xs shrink-0">
-                <FontAwesomeIcon icon={faCheck} />
-              </span>
-            )}
-          </button>
-        </div>
+        <VerticalSplitCards
+          activeVertical={activeVertical}
+          onSelectVertical={(v) => setVerticalRoute(activeVertical === v ? "all" : v)}
+        />
 
         {/* Mobile Category Strip */}
         <div className="flex lg:hidden gap-3 overflow-x-auto scrollbar-hide pb-1">

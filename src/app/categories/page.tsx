@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import VerticalSplitCards from "@/components/common/VerticalSplitCards";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBox, faArrowRight, faLeaf, faDrumstickBite } from "@fortawesome/free-solid-svg-icons";
 
@@ -111,47 +112,7 @@ export default function CategoriesPage() {
       </div>
 
       {/* 50/50 Split Hero Cards */}
-      <div className="grid grid-cols-2 gap-3 md:gap-6">
-        <Link
-          href="/products?vertical=farm"
-          className="group bg-[#eef6ee] border border-emerald-200 hover:border-secondary rounded-2xl md:rounded-3xl p-4 md:p-7 flex flex-col justify-between gap-4 shadow-sm hover:shadow-lg transition-all"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-base sm:text-xl md:text-2xl font-black text-[#1b4d2a] leading-tight">
-                Fresh Farm<br />Products
-              </h2>
-              <p className="text-[11px] md:text-xs font-semibold text-emerald-800 mt-1">
-                {farmCategories.length} categories
-              </p>
-            </div>
-            <FontAwesomeIcon icon={faLeaf} className="text-secondary text-xl md:text-2xl" />
-          </div>
-          <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-secondary text-white flex items-center justify-center group-hover:translate-x-1 transition-transform">
-            <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
-          </div>
-        </Link>
-
-        <Link
-          href="/products?vertical=meat"
-          className="group bg-[#fdf0f0] border border-rose-200 hover:border-rose-700 rounded-2xl md:rounded-3xl p-4 md:p-7 flex flex-col justify-between gap-4 shadow-sm hover:shadow-lg transition-all"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-base sm:text-xl md:text-2xl font-black text-rose-950 leading-tight">
-                Fresh Meat<br />Products
-              </h2>
-              <p className="text-[11px] md:text-xs font-semibold text-rose-700 mt-1">
-                {meatCategories.length} categories
-              </p>
-            </div>
-            <FontAwesomeIcon icon={faDrumstickBite} className="text-rose-700 text-xl md:text-2xl" />
-          </div>
-          <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-rose-700 text-white flex items-center justify-center group-hover:translate-x-1 transition-transform">
-            <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
-          </div>
-        </Link>
-      </div>
+      <VerticalSplitCards />
 
       {isLoading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
