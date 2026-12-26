@@ -50,9 +50,58 @@ async function seedStarterMeatCategoriesOnce() {
   }
 }
 
+async function seedStarterHeroBannersOnce() {
+  try {
+    const seeded = await mysql.query(
+      "SELECT `value` FROM `settings` WHERE `key` = 'hero_banners_seeded' LIMIT 1"
+    );
+    if (Array.isArray(seeded) && seeded.length > 0) return;
+
+    const existing = await mysql.query(
+      "SELECT `image_url` FROM `hero_slides` WHERE `image_url` IN ('/hero/banner-fresh-farm.jpg', '/hero/banner-fresh-meat.jpg')"
+    );
+    const existingUrls = new Set(
+      Array.isArray(existing) ? existing.map((r: any) => r.image_url) : []
+    );
+
+    // Insert Fresh Meat 1s earlier so ORDER BY created_at DESC puts Fresh Farm first, Fresh Meat second
+    if (!existingUrls.has('/hero/banner-fresh-meat.jpg')) {
+      await mysql.query(
+        "INSERT INTO `hero_slides` (`image_url`, `title`, `subtitle`, `target_url`, `cta_label`, `active`, `created_at`) VALUES (?, ?, ?, ?, ?, 1, DATE_SUB(NOW(), INTERVAL 1 SECOND))",
+        [
+          '/hero/banner-fresh-meat.jpg',
+          'Fresh Meat, Delivered Fresh',
+          'Farm-fresh quality. Carefully packed. At your doorstep.',
+          '/products?vertical=meat',
+          'Shop Fresh Meat',
+        ]
+      );
+    }
+
+    if (!existingUrls.has('/hero/banner-fresh-farm.jpg')) {
+      await mysql.query(
+        "INSERT INTO `hero_slides` (`image_url`, `title`, `subtitle`, `target_url`, `cta_label`, `active`, `created_at`) VALUES (?, ?, ?, ?, ?, 1, NOW())",
+        [
+          '/hero/banner-fresh-farm.jpg',
+          'Fresh Farm, Delivered Pure',
+          'Natural milk, eggs, honey & oils. At your doorstep.',
+          '/products?vertical=farm',
+          'Shop Fresh Farm',
+        ]
+      );
+    }
+
+    await mysql.query(
+      "INSERT INTO `settings` (`key`, `value`) VALUES ('hero_banners_seeded', '1') ON DUPLICATE KEY UPDATE `value` = '1'"
+    );
+  } catch (err: any) {
+    console.warn('Starter hero banners seed skipped:', err?.message);
+  }
+}
+
 /**
  * Ensures additive columns for 50/50 Fresh Farm & Fresh Meat, multi-media products,
- * targeted hero slides, and one-time starter Fresh Meat categories exist without altering existing rows.
+ * targeted hero slides, and one-time starter Fresh Meat categories & Hero Banners exist without altering existing rows.
  */
 export async function ensureStorefrontSchema(): Promise<void> {
   if (!migrationPromise) {
@@ -68,7 +117,10 @@ export async function ensureStorefrontSchema(): Promise<void> {
         ensureColumn('hero_slides', 'target_url', "VARCHAR(255) NOT NULL DEFAULT '/products'"),
         ensureColumn('hero_slides', 'cta_label', "VARCHAR(60) NOT NULL DEFAULT 'Shop Now'"),
       ]);
-      await seedStarterMeatCategoriesOnce();
+      await Promise.all([
+        seedStarterMeatCategoriesOnce(),
+        seedStarterHeroBannersOnce(),
+      ]);
     })().catch((err) => {
       migrationPromise = null;
       console.warn('Schema migration warning:', err?.message);
