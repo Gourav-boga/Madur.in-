@@ -1,10 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTimes, faShoppingCart, faShoppingBag, faInfoCircle } from "@fortawesome/free-solid-svg-icons";
+import { faTimes, faShoppingCart, faInfoCircle, faPlay } from "@fortawesome/free-solid-svg-icons";
 
 interface ProductDetailModalProps {
   isOpen: boolean;
@@ -17,13 +17,43 @@ interface ProductDetailModalProps {
     original_price?: number;
     unit: string;
     image: string;
+    gallery_urls?: string[];
+    video_url?: string;
     category: string;
+    badge_text?: string | null;
   };
   onAddToCart: (quantity: number, unit: string, price: number) => void;
 }
 
+type MediaItem = { type: "image" | "video"; src: string };
+
 export default function ProductDetailModal({ isOpen, onClose, product, onAddToCart }: ProductDetailModalProps) {
+  const mediaItems = useMemo<MediaItem[]>(() => {
+    if (!product) return [];
+    const list: MediaItem[] = [];
+    if (product.image) list.push({ type: "image", src: product.image });
+    if (Array.isArray(product.gallery_urls)) {
+      product.gallery_urls.forEach((url) => {
+        if (url && url !== product.image) {
+          list.push({ type: "image", src: url });
+        }
+      });
+    }
+    if (product.video_url) {
+      list.push({ type: "video", src: product.video_url });
+    }
+    return list;
+  }, [product]);
+
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [product?.id, isOpen]);
+
   if (!product) return null;
+
+  const activeMedia = mediaItems[selectedIndex] || { type: "image", src: product.image };
 
   return (
     <AnimatePresence>
@@ -43,21 +73,59 @@ export default function ProductDetailModal({ isOpen, onClose, product, onAddToCa
               exit={{ opacity: 0, scale: 0.9, y: 30 }}
               className="bg-white w-full max-w-4xl rounded-[2.5rem] shadow-2xl pointer-events-auto overflow-hidden flex flex-col md:flex-row max-h-[90vh]"
             >
-              {/* Image Section */}
-              <div className="relative w-full md:w-1/2 aspect-square md:aspect-auto bg-accent/30 sm:h-auto h-64">
-                <Image
-                  src={product.image}
-                  alt={product.name}
-                  fill
-                  className="object-contain p-4"
-                  unoptimized
-                />
-                <button
-                  onClick={onClose}
-                  className="absolute top-6 left-6 w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm flex items-center justify-center text-gray-500 hover:bg-white hover:text-red-500 transition-all z-10 md:hidden"
-                >
-                  <FontAwesomeIcon icon={faTimes} />
-                </button>
+              {/* Media Section (Main Photo + Gallery + Video) */}
+              <div className="w-full md:w-1/2 bg-accent/30 flex flex-col">
+                <div className="relative w-full h-64 sm:h-80 md:flex-1">
+                  {activeMedia.type === "video" ? (
+                    <video
+                      key={activeMedia.src}
+                      src={activeMedia.src}
+                      controls
+                      playsInline
+                      className="w-full h-full object-contain bg-black p-2"
+                    />
+                  ) : (
+                    <Image
+                      src={activeMedia.src || "/placeholder.png"}
+                      alt={product.name}
+                      fill
+                      className="object-contain p-4"
+                      unoptimized
+                    />
+                  )}
+                  <button
+                    onClick={onClose}
+                    className="absolute top-6 left-6 w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm flex items-center justify-center text-gray-500 hover:bg-white hover:text-red-500 transition-all z-10 md:hidden"
+                  >
+                    <FontAwesomeIcon icon={faTimes} />
+                  </button>
+                </div>
+
+                {mediaItems.length > 1 && (
+                  <div className="flex items-center gap-2 p-3 bg-white/80 border-t border-gray-100 overflow-x-auto">
+                    {mediaItems.map((item, idx) => (
+                      <button
+                        key={`${item.type}-${idx}`}
+                        type="button"
+                        onClick={() => setSelectedIndex(idx)}
+                        className={`relative w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
+                          selectedIndex === idx
+                            ? "border-secondary ring-2 ring-secondary/20"
+                            : "border-gray-200 opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        {item.type === "video" ? (
+                          <div className="w-full h-full bg-gray-900 text-white flex flex-col items-center justify-center gap-0.5">
+                            <FontAwesomeIcon icon={faPlay} className="text-xs" />
+                            <span className="text-[9px] font-black uppercase">Video</span>
+                          </div>
+                        ) : (
+                          <Image src={item.src} alt={`${product.name} ${idx + 1}`} fill className="object-cover" unoptimized />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Content Section */}
@@ -70,17 +138,25 @@ export default function ProductDetailModal({ isOpen, onClose, product, onAddToCa
                 </button>
 
                 <div className="mb-6">
-                  <span className="bg-secondary/10 text-secondary text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full mb-3 inline-block">
-                    {product.category}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
+                    <span className="bg-secondary/10 text-secondary text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full inline-block">
+                      {product.category}
+                    </span>
+                    {product.badge_text && (
+                      <span className="bg-emerald-50 text-secondary border border-emerald-200 text-[10px] font-black px-3 py-1 rounded-full inline-block">
+                        ✓ {product.badge_text}
+                      </span>
+                    )}
+                  </div>
                   <h2 className="text-3xl font-black text-gray-800 leading-tight">
                     {product.name}
                   </h2>
                   <p className="text-gray-400 font-bold text-sm mt-1">
-                    {product.unit.split(',')
-                      .map(u => u.trim())
-                      .filter(u => !u.toLowerCase().includes('1000grms'))
-                      .join(', ')}
+                    {(product.unit || "")
+                      .split(",")
+                      .map((u) => u.trim())
+                      .filter((u) => u && !u.toLowerCase().includes("1000grms"))
+                      .join(", ")}
                   </p>
                 </div>
 
@@ -104,12 +180,12 @@ export default function ProductDetailModal({ isOpen, onClose, product, onAddToCa
                   <div className="bg-accent/30 rounded-3xl p-6 border border-gray-50 mb-8 min-h-[120px]">
                     <ul className="space-y-3">
                       {(product.description || "Fresh from our farm to your kitchen.\nWe ensure the highest quality and purity in every harvest.")
-                        .split('\n')
-                        .filter(line => line.trim() !== '')
+                        .split("\n")
+                        .filter((line) => line.trim() !== "")
                         .map((line, index) => (
                           <li key={index} className="flex gap-3 text-gray-700 font-bold leading-relaxed text-sm">
                             <span className="w-1.5 h-1.5 rounded-full bg-secondary mt-1.5 shrink-0" />
-                            <span>{line.replace(/^\s*[•.-]\s*/, '').trim()}</span>
+                            <span>{line.replace(/^\s*[•.-]\s*/, "").trim()}</span>
                           </li>
                         ))}
                     </ul>

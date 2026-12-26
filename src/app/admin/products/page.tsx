@@ -1,21 +1,37 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus, faEdit, faTrash, faArrowLeft, faSearch, faImages, faBox, faStar, faTimes } from "@fortawesome/free-solid-svg-icons";
-
+import {
+  faPlus,
+  faEdit,
+  faTrash,
+  faArrowLeft,
+  faSearch,
+  faImages,
+  faBox,
+  faStar,
+  faTimes,
+  faVideo,
+  faLeaf,
+  faDrumstickBite,
+} from "@fortawesome/free-solid-svg-icons";
 
 interface Product {
   id: string;
   name: string;
   category_id: string;
+  vertical?: "farm" | "meat";
+  section_tag?: "farm_new" | "meat_new" | "running";
+  badge_text?: string | null;
   unit: string;
   price: number;
   original_price?: number;
   image_url: string;
+  gallery_urls?: string[];
+  video_url?: string | null;
   description: string;
   is_out_of_stock: boolean;
   is_popular?: boolean;
@@ -25,113 +41,181 @@ interface Product {
 interface Category {
   id: string;
   name: string;
+  vertical?: "farm" | "meat";
 }
 
 const AVAILABLE_UNITS = [
   "1 kg",
+  "500 g",
+  "250 g",
   "500 grms",
   "250 grms",
   "1 litre",
   "500 ml",
   "250 ml",
-  "1 bunch"
+  "1 pc",
+  "6 pcs",
+  "12 pcs",
+  "1 bunch",
 ];
 
+const BADGE_PRESETS = ["Farm Fresh", "Fresh & Tender", "Premium Cut", "Organic", "Raw & Natural"];
+
 export default function AdminProductsPage() {
-  const router = useRouter();
-  const [isAuthorized, setIsAuthorized] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [sectionFilter, setSectionFilter] = useState<"all" | "farm_new" | "meat_new" | "running">("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     category_id: "",
-    unit: "",
+    section_tag: "farm_new" as "farm_new" | "meat_new" | "running",
+    badge_text: "Farm Fresh",
+    unit: "1 kg",
     price: 0,
     original_price: 0,
     image_url: "",
+    gallery_urls: [] as string[],
+    video_url: "",
     description: "",
     is_out_of_stock: false,
-    is_popular: false
+    is_popular: false,
   });
-  const [uploading, setUploading] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
 
   useEffect(() => {
     fetchData();
-    setIsAuthorized(true);
   }, []);
 
   async function fetchData() {
     setIsLoading(true);
     try {
       const [catRes, prodRes] = await Promise.all([
-        fetch("/api/categoryList"),
-        fetch("/api/productList")
+        fetch("/api/categoryList", { cache: "no-store" }),
+        fetch("/api/productList", { cache: "no-store" }),
       ]);
-      
+
       const catData = await catRes.json();
       const prodData = await prodRes.json();
-      
+
       setCategories(Array.isArray(catData) ? catData : []);
-      // Map MySQL 'category_name' to the expected 'categories.name' structure if needed
       const mappedProducts = (Array.isArray(prodData) ? prodData : []).map((p: any) => ({
         ...p,
         categories: { name: p.category_name },
-        is_out_of_stock: !p.is_available
+        is_out_of_stock: !p.is_available,
+        gallery_urls: Array.isArray(p.gallery_urls) ? p.gallery_urls : [],
       }));
       setProducts(mappedProducts);
-
     } catch (err) {
       console.error("Error fetching data:", err);
     } finally {
       setIsLoading(false);
     }
   }
-  
+
   const normalizeImageUrl = (url: string) => {
-    if (!url) return "/logo.png";
-    if (url.startsWith("http") || url.startsWith("data:")) return url;
-    if (url.startsWith("/uploads/")) return url;
-    const prodUrl = "https://madur.in";
-    return url.startsWith("/") ? `${prodUrl}${url}` : `${prodUrl}/${url}`;
+    if (!url) return "/placeholder.png";
+    if (url.startsWith("http") || url.startsWith("data:") || url.startsWith("/")) return url;
+    return `/${url}`;
   };
+
+  async function uploadFile(file: File): Promise<string> {
+    const uploadFormData = new FormData();
+    uploadFormData.append("file", file);
+
+    const response = await fetch("/api/upload", {
+      method: "POST",
+      body: uploadFormData,
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || "Upload failed");
+    }
+
+    const { publicUrl } = await response.json();
+    return publicUrl;
+  }
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     try {
-      setUploading(true);
+      setUploadingImage(true);
       if (!e.target.files || e.target.files.length === 0) return;
-
       const file = e.target.files[0];
-
-      // Show local preview immediately
       const localPreview = URL.createObjectURL(file);
-      setFormData(prev => ({ ...prev, image_url: localPreview }));
+      setFormData((prev) => ({ ...prev, image_url: localPreview }));
 
-      const uploadFormData = new FormData();
-      uploadFormData.append("file", file);
-
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: uploadFormData
-      });
-
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.error || "Upload failed");
-      }
-
-      const { publicUrl } = await response.json();
-      // Replace preview with the actual saved URL
-      setFormData(prev => ({ ...prev, image_url: publicUrl }));
+      const publicUrl = await uploadFile(file);
+      setFormData((prev) => ({ ...prev, image_url: publicUrl }));
     } catch (error: any) {
-      console.error("Error uploading image:", error);
       alert(`Error uploading image: ${error.message}`);
     } finally {
-      setUploading(false);
+      setUploadingImage(false);
     }
+  };
+
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    try {
+      setUploadingGallery(true);
+      if (!e.target.files || e.target.files.length === 0) return;
+      const files = Array.from(e.target.files);
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        const url = await uploadFile(file);
+        uploadedUrls.push(url);
+      }
+      setFormData((prev) => ({
+        ...prev,
+        gallery_urls: [...prev.gallery_urls, ...uploadedUrls],
+      }));
+    } catch (error: any) {
+      alert(`Error uploading gallery photo: ${error.message}`);
+    } finally {
+      setUploadingGallery(false);
+    }
+  };
+
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    try {
+      setUploadingVideo(true);
+      if (!e.target.files || e.target.files.length === 0) return;
+      const file = e.target.files[0];
+      const publicUrl = await uploadFile(file);
+      setFormData((prev) => ({ ...prev, video_url: publicUrl }));
+    } catch (error: any) {
+      alert(`Error uploading video: ${error.message}`);
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
+  const modalCategories = useMemo(() => {
+    const targetVertical = formData.section_tag === "meat_new" ? "meat" : "farm";
+    const matching = categories.filter((c) => (c.vertical || "farm") === targetVertical);
+    return matching.length > 0 ? matching : categories;
+  }, [categories, formData.section_tag]);
+
+  const handlePlacementChange = (nextTag: "farm_new" | "meat_new" | "running") => {
+    const targetVertical = nextTag === "meat_new" ? "meat" : "farm";
+    const matching = categories.filter((c) => (c.vertical || "farm") === targetVertical);
+    const currentCatValid = matching.some((c) => c.id === formData.category_id);
+
+    setFormData((prev) => ({
+      ...prev,
+      section_tag: nextTag,
+      category_id: currentCatValid ? prev.category_id : matching[0]?.id || prev.category_id,
+      badge_text:
+        nextTag === "meat_new"
+          ? prev.badge_text || "Fresh & Tender"
+          : nextTag === "farm_new"
+            ? prev.badge_text || "Farm Fresh"
+            : prev.badge_text,
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -139,22 +223,24 @@ export default function AdminProductsPage() {
     setIsLoading(true);
 
     try {
-      const payload = { 
+      const payload = {
         ...formData,
-        id: editingProduct?.id 
+        id: editingProduct?.id,
       };
-      
+
       const response = await fetch("/api/productList", {
         method: editingProduct ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       });
-      
-      if (!response.ok) throw new Error("Failed to save product");
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to save product");
+      }
 
       setIsModalOpen(false);
       setEditingProduct(null);
-      setFormData({ name: "", category_id: "", unit: "1 litre", price: 0, original_price: 0, image_url: "", description: "", is_out_of_stock: false, is_popular: false });
       fetchData();
     } catch (error: any) {
       console.error("Error saving product:", error);
@@ -168,11 +254,11 @@ export default function AdminProductsPage() {
     if (confirm("Are you sure you want to delete this product?")) {
       try {
         const response = await fetch(`/api/productList?id=${id}`, {
-          method: "DELETE"
+          method: "DELETE",
         });
         if (!response.ok) throw new Error("Failed to delete");
         fetchData();
-      } catch (err) {
+      } catch {
         alert("Error deleting product!");
       }
     }
@@ -180,57 +266,85 @@ export default function AdminProductsPage() {
 
   const openModal = (product: Product | null = null) => {
     if (product) {
-      // Sanitize units to only include allowed ones
-      const sanitizedUnit = product.unit 
-        ? product.unit.split(',')
-            .map(u => u.trim())
-            .filter(u => AVAILABLE_UNITS.includes(u))
-            .join(', ')
-        : "";
+      setEditingProduct(product);
+      const rawUnits = product.unit
+        ? product.unit
+            .split(",")
+            .map((u) => u.trim())
+            .filter(Boolean)
+        : [];
+      const sanitizedUnit = rawUnits.join(", ");
 
       setFormData({
         name: product.name,
-        category_id: product.category_id,
+        category_id: product.category_id || categories[0]?.id || "",
+        section_tag:
+          product.section_tag || (product.vertical === "meat" ? "meat_new" : "running"),
+        badge_text: product.badge_text || "",
         unit: sanitizedUnit,
         price: product.price,
         original_price: product.original_price || 0,
-        image_url: product.image_url,
-        description: product.description,
+        image_url: product.image_url || "",
+        gallery_urls: Array.isArray(product.gallery_urls) ? product.gallery_urls : [],
+        video_url: product.video_url || "",
+        description: product.description || "",
         is_out_of_stock: product.is_out_of_stock || false,
-        is_popular: product.is_popular || false
+        is_popular: product.is_popular || false,
       });
     } else {
       setEditingProduct(null);
-      setFormData({ name: "", category_id: categories[0]?.id || "", unit: "1litre", price: 0, original_price: 0, image_url: "", description: "", is_out_of_stock: false, is_popular: false });
+      const defaultSection = sectionFilter === "all" ? "farm_new" : sectionFilter;
+      const targetVertical = defaultSection === "meat_new" ? "meat" : "farm";
+      const matchingCats = categories.filter((c) => (c.vertical || "farm") === targetVertical);
+
+      setFormData({
+        name: "",
+        category_id: matchingCats[0]?.id || categories[0]?.id || "",
+        section_tag: defaultSection,
+        badge_text: defaultSection === "meat_new" ? "Fresh & Tender" : defaultSection === "farm_new" ? "Farm Fresh" : "",
+        unit: defaultSection === "meat_new" ? "500 g, 1 kg" : "1 litre",
+        price: 0,
+        original_price: 0,
+        image_url: "",
+        gallery_urls: [],
+        video_url: "",
+        description: "",
+        is_out_of_stock: false,
+        is_popular: false,
+      });
     }
     setIsModalOpen(true);
   };
 
-  if (!isAuthorized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-accent/30">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+  const filteredProducts = useMemo(() => {
+    return (Array.isArray(products) ? products : []).filter((p) => {
+      const pSection = p.section_tag || (p.vertical === "meat" ? "meat_new" : "running");
+      const matchesSection = sectionFilter === "all" || pSection === sectionFilter;
+      const matchesSearch =
+        (p.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (p.categories?.name || "").toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesSection && matchesSearch;
+    });
+  }, [products, sectionFilter, searchTerm]);
 
-  const filteredProducts = (Array.isArray(products) ? products : []).filter(p => 
-    (p.name || "").toLowerCase().includes(searchTerm.toLowerCase()) || 
-    (p.categories?.name || "").toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
+  const anyUploading = uploadingImage || uploadingGallery || uploadingVideo;
 
   return (
     <div className="min-h-screen bg-accent/30 p-4 md:p-8">
       <div className="container mx-auto">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-4">
             <Link href="/admin" className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors shadow-sm">
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <h1 className="text-3xl font-black">Manage Products</h1>
+            <div>
+              <h1 className="text-3xl font-black">Manage Products</h1>
+              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mt-0.5">
+                Fresh Farm · Fresh Meat · Current Running · Images &amp; Video
+              </p>
+            </div>
           </div>
-          <button 
+          <button
             onClick={() => openModal()}
             className="bg-primary text-black font-black px-6 py-3 rounded-xl shadow-lg hover:opacity-90 transition-all flex items-center gap-2 active:scale-95"
           >
@@ -240,16 +354,37 @@ export default function AdminProductsPage() {
         </div>
 
         <div className="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
-          <div className="p-8 border-b">
-            <div className="relative w-full md:w-96">
+          <div className="p-6 md:p-8 border-b flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+            <div className="relative w-full lg:w-96">
               <FontAwesomeIcon icon={faSearch} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input 
-                type="text" 
-                placeholder="Search products..." 
-                className="w-full bg-accent/50 border-none rounded-2xl py-4 pl-12 pr-4 text-sm outline-none focus:ring-2 ring-primary"
+              <input
+                type="text"
+                placeholder="Search products..."
+                className="w-full bg-accent/50 border-none rounded-2xl py-3.5 pl-12 pr-4 text-sm outline-none focus:ring-2 ring-primary"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {[
+                { key: "all", label: `All (${products.length})` },
+                { key: "farm_new", label: `Fresh Farm (${products.filter((p) => p.section_tag === "farm_new").length})` },
+                { key: "meat_new", label: `Fresh Meat (${products.filter((p) => p.section_tag === "meat_new" || p.vertical === "meat").length})` },
+                { key: "running", label: `Current Running (${products.filter((p) => (!p.section_tag || p.section_tag === "running") && p.vertical !== "meat").length})` },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => setSectionFilter(tab.key as any)}
+                  className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
+                    sectionFilter === tab.key
+                      ? "bg-secondary text-white shadow"
+                      : "bg-accent/50 text-gray-600 hover:bg-accent"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -257,79 +392,115 @@ export default function AdminProductsPage() {
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-accent/50 text-gray-500 text-xs font-black uppercase tracking-widest">
-                  <th className="px-8 py-5">Product</th>
-                  <th className="px-8 py-5">Category</th>
-                  <th className="px-8 py-5">DP Price</th>
-                  <th className="px-8 py-5">Original</th>
-                  <th className="px-8 py-5">Unit</th>
-                  <th className="px-8 py-5">Status</th>
-                  <th className="px-8 py-5 text-right">Actions</th>
+                  <th className="px-6 py-5">Product</th>
+                  <th className="px-6 py-5">Section</th>
+                  <th className="px-6 py-5">Category</th>
+                  <th className="px-6 py-5">DP Price</th>
+                  <th className="px-6 py-5">Media</th>
+                  <th className="px-6 py-5">Status</th>
+                  <th className="px-6 py-5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {isLoading ? (
-                   <tr><td colSpan={5} className="py-20 text-center text-gray-400">Loading products...</td></tr>
-                ) : filteredProducts.length === 0 ? (
-                   <tr><td colSpan={5} className="py-20 text-center text-gray-400">No products found.</td></tr>
-                ) : (Array.isArray(filteredProducts) ? filteredProducts : []).map((product) => (
-                  <tr key={product.id} className="border-b last:border-none hover:bg-gray-50 transition-colors">
-                    <td className="px-8 py-5">
-                      <div className="flex items-center gap-4">
-                        <div className="relative w-12 h-12 rounded-xl overflow-hidden shadow-sm shrink-0 bg-accent/20">
-                          {product.image_url ? (
-                            <Image src={normalizeImageUrl(product.image_url)} alt={product.name} fill className="object-cover" unoptimized />
-                          ) : (
-                            <FontAwesomeIcon icon={faBox} className="absolute inset-0 m-auto text-gray-300" />
-                          )}
-                        </div>
-                        <span className="font-bold text-gray-800 flex items-center gap-2">
-                          {product.name}
-                          {product.is_popular && <FontAwesomeIcon icon={faStar} className="text-yellow-400 text-[10px]" />}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-8 py-5">
-                      <span className="bg-secondary/10 text-secondary font-bold text-[10px] px-3 py-1 rounded-full uppercase tracking-wider">
-                        {product.categories?.name}
-                      </span>
-                    </td>
-                    <td className="px-8 py-5 font-black text-primary text-lg">₹{product.price}</td>
-                    <td className="px-8 py-5 font-bold text-gray-400">
-                      {product.original_price ? (
-                        <span className="line-through text-xs">₹{product.original_price}</span>
-                      ) : "-"}
-                    </td>
-                    <td className="px-8 py-5 font-bold text-sm">{product.unit}</td>
-                    <td className="px-8 py-5">
-                      {product.is_out_of_stock ? (
-                        <span className="bg-red-100 text-red-600 font-black text-[10px] px-3 py-1 rounded-full uppercase tracking-wider">
-                          Out of Stock
-                        </span>
-                      ) : (
-                        <span className="bg-green-100 text-green-600 font-black text-[10px] px-3 py-1 rounded-full uppercase tracking-wider">
-                          In Stock
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-8 py-5 text-right">
-                      <div className="flex justify-end gap-3">
-                        <button 
-                          onClick={() => openModal(product)}
-                          className="w-10 h-10 rounded-xl hover:bg-blue-50 hover:text-blue-500 transition-all flex items-center justify-center border border-transparent hover:border-blue-100"
-                        >
-                          <FontAwesomeIcon icon={faEdit} />
-                        </button>
-                        <button 
-                          onClick={() => handleDelete(product.id)}
-                          className="w-10 h-10 rounded-xl hover:bg-red-50 hover:text-red-500 transition-all flex items-center justify-center border border-transparent hover:border-red-100"
-                        >
-                          <FontAwesomeIcon icon={faTrash} />
-                        </button>
-                      </div>
-                    </td>
+                  <tr>
+                    <td colSpan={7} className="py-20 text-center text-gray-400">Loading products...</td>
                   </tr>
-                ))}
-
+                ) : filteredProducts.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-20 text-center text-gray-400">No products found.</td>
+                  </tr>
+                ) : (
+                  filteredProducts.map((product) => {
+                    const sec = product.section_tag || (product.vertical === "meat" ? "meat_new" : "running");
+                    return (
+                      <tr key={product.id} className="border-b last:border-none hover:bg-gray-50 transition-colors">
+                        <td className="px-6 py-5">
+                          <div className="flex items-center gap-4">
+                            <div className="relative w-12 h-12 rounded-xl overflow-hidden shadow-sm shrink-0 bg-accent/20">
+                              {product.image_url ? (
+                                <Image src={normalizeImageUrl(product.image_url)} alt={product.name} fill className="object-cover" unoptimized />
+                              ) : (
+                                <FontAwesomeIcon icon={faBox} className="absolute inset-0 m-auto text-gray-300" />
+                              )}
+                            </div>
+                            <div>
+                              <span className="font-bold text-gray-800 flex items-center gap-2">
+                                {product.name}
+                                {product.is_popular && <FontAwesomeIcon icon={faStar} className="text-yellow-400 text-[10px]" />}
+                              </span>
+                              <span className="text-xs text-gray-400 font-semibold">{product.unit}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-5">
+                          <span
+                            className={`text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider ${
+                              sec === "meat_new"
+                                ? "bg-rose-50 text-rose-700"
+                                : sec === "farm_new"
+                                  ? "bg-emerald-50 text-secondary"
+                                  : "bg-amber-50 text-amber-800"
+                            }`}
+                          >
+                            {sec === "meat_new" ? "Fresh Meat" : sec === "farm_new" ? "Fresh Farm" : "Running"}
+                          </span>
+                        </td>
+                        <td className="px-6 py-5">
+                          <span className="bg-secondary/10 text-secondary font-bold text-[10px] px-3 py-1 rounded-full uppercase tracking-wider">
+                            {product.categories?.name}
+                          </span>
+                        </td>
+                        <td className="px-6 py-5">
+                          <div className="font-black text-primary text-lg leading-none">₹{product.price}</div>
+                          {product.original_price && product.original_price > product.price && (
+                            <span className="line-through text-xs text-gray-400 font-bold">₹{product.original_price}</span>
+                          )}
+                        </td>
+                        <td className="px-6 py-5">
+                          <div className="flex items-center gap-1.5 text-[10px] font-black">
+                            <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-lg">
+                              {1 + (product.gallery_urls?.length || 0)} Img
+                            </span>
+                            {product.video_url && (
+                              <span className="bg-emerald-50 text-secondary px-2 py-1 rounded-lg flex items-center gap-1">
+                                <FontAwesomeIcon icon={faVideo} />
+                                Video
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-6 py-5">
+                          {product.is_out_of_stock ? (
+                            <span className="bg-red-100 text-red-600 font-black text-[10px] px-3 py-1 rounded-full uppercase tracking-wider">
+                              Out of Stock
+                            </span>
+                          ) : (
+                            <span className="bg-green-100 text-green-600 font-black text-[10px] px-3 py-1 rounded-full uppercase tracking-wider">
+                              In Stock
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-6 py-5 text-right">
+                          <div className="flex justify-end gap-3">
+                            <button
+                              onClick={() => openModal(product)}
+                              className="w-10 h-10 rounded-xl hover:bg-blue-50 hover:text-blue-500 transition-all flex items-center justify-center border border-transparent hover:border-blue-100"
+                            >
+                              <FontAwesomeIcon icon={faEdit} />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(product.id)}
+                              className="w-10 h-10 rounded-xl hover:bg-red-50 hover:text-red-500 transition-all flex items-center justify-center border border-transparent hover:border-red-100"
+                            >
+                              <FontAwesomeIcon icon={faTrash} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -338,103 +509,164 @@ export default function AdminProductsPage() {
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden">
-          <div className="bg-white rounded-[2rem] md:rounded-[3rem] max-w-2xl w-full shadow-2xl animate-in zoom-in-95 duration-200 relative flex flex-col max-h-[90vh]">
+          <div className="bg-white rounded-[2rem] md:rounded-[3rem] max-w-3xl w-full shadow-2xl animate-in zoom-in-95 duration-200 relative flex flex-col max-h-[90vh]">
             <div className="overflow-y-auto p-6 md:p-10 scrollbar-hide">
-            <button 
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-6 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:text-red-500 transition-all z-20"
-            >
-              <FontAwesomeIcon icon={faTimes} />
-            </button>
-            <h2 className="text-2xl font-black mb-6">{editingProduct ? "Edit Product" : "New Product"}</h2>
-            
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Product Name</label>
-                  <input 
-                    type="text" required
-                    className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none focus:ring-4 ring-primary/20"
-                    value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Category</label>
-                  <select 
-                    className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none focus:ring-4 ring-primary/20 appearance-none"
-                    value={formData.category_id}
-                    onChange={(e) => setFormData({...formData, category_id: e.target.value})}
-                  >
-                    {(Array.isArray(categories) ? categories : []).map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
-                  </select>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="absolute top-6 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:text-red-500 transition-all z-20"
+              >
+                <FontAwesomeIcon icon={faTimes} />
+              </button>
+              <h2 className="text-2xl font-black mb-6">{editingProduct ? "Edit Product" : "New Product"}</h2>
 
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Storefront Section Placement */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                    Storefront Section (Auto-filters Categories)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {[
+                      { key: "farm_new", title: "Fresh Farm", sub: "Home Sec 1 + Farm Filter", icon: faLeaf },
+                      { key: "meat_new", title: "Fresh Meat", sub: "Home Sec 2 + Meat Filter", icon: faDrumstickBite },
+                      { key: "running", title: "Current Running", sub: "Home Sec 3 (Existing)", icon: faStar },
+                    ].map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => handlePlacementChange(opt.key as any)}
+                        className={`p-3.5 rounded-2xl border-2 text-left transition-all ${
+                          formData.section_tag === opt.key
+                            ? opt.key === "meat_new"
+                              ? "border-rose-600 bg-rose-50 text-rose-900"
+                              : "border-secondary bg-emerald-50 text-secondary"
+                            : "border-gray-100 bg-accent/30 text-gray-600 hover:border-gray-200"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 text-xs font-black">
+                          <FontAwesomeIcon icon={opt.icon} />
+                          <span>{opt.title}</span>
+                        </div>
+                        <div className="text-[10px] font-semibold opacity-75 mt-1">{opt.sub}</div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">DP Price (Selling ₹)</label>
-                  <input 
-                    type="number" required
-                    min="0"
-                    step="0.01"
-                    className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none focus:ring-4 ring-primary/20"
-                    value={formData.price === 0 ? "" : formData.price}
-                    placeholder="0"
-                    onFocus={(e) => e.target.select()}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value);
-                      setFormData({...formData, price: isNaN(val) ? 0 : val});
-                    }}
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Product Name</label>
+                    <input
+                      type="text"
+                      required
+                      className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none focus:ring-4 ring-primary/20"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Category</label>
+                    <select
+                      className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none focus:ring-4 ring-primary/20 appearance-none"
+                      value={formData.category_id}
+                      onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                    >
+                      {modalCategories.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Original Price (MRP ₹)</label>
-                  <input 
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none focus:ring-4 ring-primary/20"
-                    value={formData.original_price === 0 ? "" : formData.original_price}
-                    placeholder="Leave empty if no discount"
-                    onFocus={(e) => e.target.select()}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value);
-                      setFormData({...formData, original_price: isNaN(val) ? 0 : val});
-                    }}
-                  />
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">DP Price (Selling ₹)</label>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      step="0.01"
+                      className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none focus:ring-4 ring-primary/20"
+                      value={formData.price === 0 ? "" : formData.price}
+                      placeholder="0"
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setFormData({ ...formData, price: isNaN(val) ? 0 : val });
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Original Price (MRP ₹)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none focus:ring-4 ring-primary/20"
+                      value={formData.original_price === 0 ? "" : formData.original_price}
+                      placeholder="Leave empty if no discount"
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setFormData({ ...formData, original_price: isNaN(val) ? 0 : val });
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Badge Pill (Optional)</label>
+                    <input
+                      type="text"
+                      placeholder="e.g., Farm Fresh, Premium Cut"
+                      className="w-full bg-accent/50 border-none rounded-2xl py-4 px-5 font-bold outline-none focus:ring-4 ring-primary/20"
+                      value={formData.badge_text}
+                      onChange={(e) => setFormData({ ...formData, badge_text: e.target.value })}
+                    />
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {BADGE_PRESETS.map((b) => (
+                        <button
+                          key={b}
+                          type="button"
+                          onClick={() => setFormData({ ...formData, badge_text: b })}
+                          className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 hover:bg-emerald-50 hover:text-secondary"
+                        >
+                          {b}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-4 col-span-1 md:col-span-2">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Available Quantities / Units (Tick all that apply)</label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+
+                {/* Units */}
+                <div className="space-y-3">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                    Available Quantities / Units (Tick all that apply)
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
                     {AVAILABLE_UNITS.map((unit) => {
-                      const isChecked = formData.unit.split(',').map(u => u.trim()).includes(unit);
+                      const isChecked = formData.unit.split(",").map((u) => u.trim()).includes(unit);
                       return (
-                        <div 
+                        <div
                           key={unit}
                           onClick={() => {
-                            const currentUnits = formData.unit ? formData.unit.split(',').map(u => u.trim()) : [];
-                            let newUnits;
-                            if (isChecked) {
-                              newUnits = currentUnits.filter(u => u !== unit);
-                            } else {
-                              newUnits = [...currentUnits, unit];
-                            }
-                            // Sort them according to AVAILABLE_UNITS order for consistency
+                            const currentUnits = formData.unit
+                              ? formData.unit.split(",").map((u) => u.trim()).filter(Boolean)
+                              : [];
+                            const newUnits = isChecked
+                              ? currentUnits.filter((u) => u !== unit)
+                              : [...currentUnits, unit];
                             newUnits.sort((a, b) => AVAILABLE_UNITS.indexOf(a) - AVAILABLE_UNITS.indexOf(b));
-                            setFormData({...formData, unit: newUnits.join(', ')});
+                            setFormData({ ...formData, unit: newUnits.join(", ") });
                           }}
-                          className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                            isChecked 
-                              ? "bg-primary/10 border-primary text-black" 
+                          className={`flex items-center gap-2.5 p-2.5 rounded-xl border-2 cursor-pointer transition-all ${
+                            isChecked
+                              ? "bg-primary/10 border-primary text-black"
                               : "bg-accent/30 border-transparent text-gray-500 hover:border-accent"
                           }`}
                         >
-                          <div className={`w-5 h-5 rounded flex items-center justify-center border-2 ${
-                            isChecked ? "bg-primary border-primary text-black" : "border-gray-300"
-                          }`}>
-                            {isChecked && <FontAwesomeIcon icon={faBox} className="text-[10px]" />}
+                          <div className={`w-4 h-4 rounded flex items-center justify-center border-2 ${isChecked ? "bg-primary border-primary text-black" : "border-gray-300"}`}>
+                            {isChecked && <FontAwesomeIcon icon={faBox} className="text-[9px]" />}
                           </div>
                           <span className="text-xs font-bold uppercase">{unit}</span>
                         </div>
@@ -442,87 +674,168 @@ export default function AdminProductsPage() {
                     })}
                   </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="flex items-center gap-3 p-4 bg-accent/30 rounded-2xl border-2 border-dashed border-gray-100">
-                  <input 
-                    type="checkbox"
-                    id="is_out_of_stock"
-                    className="w-5 h-5 accent-secondary cursor-pointer"
-                    checked={formData.is_out_of_stock}
-                    onChange={(e) => setFormData({...formData, is_out_of_stock: e.target.checked})}
-                  />
-                  <label htmlFor="is_out_of_stock" className="text-xs font-black text-gray-700 cursor-pointer uppercase tracking-tight">
-                    Mark as Out of Stock
-                  </label>
-                </div>
-
-                <div className="flex items-center gap-3 p-4 bg-yellow-50/50 rounded-2xl border-2 border-dashed border-yellow-200">
-                  <input 
-                    type="checkbox"
-                    id="is_popular"
-                    className="w-5 h-5 accent-yellow-400 cursor-pointer"
-                    checked={formData.is_popular}
-                    onChange={(e) => setFormData({...formData, is_popular: e.target.checked})}
-                  />
-                  <div className="flex items-center gap-2">
-                    <FontAwesomeIcon icon={faStar} className={formData.is_popular ? "text-yellow-400" : "text-gray-300"} />
-                    <label htmlFor="is_popular" className="text-xs font-black text-gray-700 cursor-pointer uppercase tracking-tight">
-                      Featured on Home Page
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center gap-3 p-4 bg-accent/30 rounded-2xl border-2 border-dashed border-gray-100">
+                    <input
+                      type="checkbox"
+                      id="is_out_of_stock"
+                      className="w-5 h-5 accent-secondary cursor-pointer"
+                      checked={formData.is_out_of_stock}
+                      onChange={(e) => setFormData({ ...formData, is_out_of_stock: e.target.checked })}
+                    />
+                    <label htmlFor="is_out_of_stock" className="text-xs font-black text-gray-700 cursor-pointer uppercase tracking-tight">
+                      Mark as Out of Stock
                     </label>
                   </div>
+
+                  <div className="flex items-center gap-3 p-4 bg-yellow-50/50 rounded-2xl border-2 border-dashed border-yellow-200">
+                    <input
+                      type="checkbox"
+                      id="is_popular"
+                      className="w-5 h-5 accent-yellow-400 cursor-pointer"
+                      checked={formData.is_popular}
+                      onChange={(e) => setFormData({ ...formData, is_popular: e.target.checked })}
+                    />
+                    <div className="flex items-center gap-2">
+                      <FontAwesomeIcon icon={faStar} className={formData.is_popular ? "text-yellow-400" : "text-gray-300"} />
+                      <label htmlFor="is_popular" className="text-xs font-black text-gray-700 cursor-pointer uppercase tracking-tight">
+                        Featured on Home Page
+                      </label>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Description</label>
-                <textarea 
-                  className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none focus:ring-4 ring-primary/20 h-24"
-                  value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
-                />
-              </div>
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Description</label>
+                  <textarea
+                    className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none focus:ring-4 ring-primary/20 h-24"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  />
+                </div>
 
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Product Image</label>
-                <div className="flex items-center gap-4">
-                   <div className="relative w-32 h-32 rounded-2xl bg-accent/50 flex items-center justify-center overflow-hidden border-2 border-dashed border-gray-200">
+                {/* Primary Image */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Main Product Image</label>
+                  <div className="flex items-center gap-4">
+                    <div className="relative w-28 h-28 rounded-2xl bg-accent/50 flex items-center justify-center overflow-hidden border-2 border-dashed border-gray-200 shrink-0">
                       {formData.image_url ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img src={formData.image_url} alt="Preview" className="w-full h-full object-cover" />
                       ) : (
                         <FontAwesomeIcon icon={faImages} className="text-gray-300 text-3xl" />
                       )}
-                      {uploading && <div className="absolute inset-0 bg-white/80 flex items-center justify-center"><div className="w-6 h-6 border-2 border-primary border-t-transparent animate-spin rounded-full"></div></div>}
-                   </div>
-                   <label className="flex-1">
+                      {uploadingImage && (
+                        <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
+                          <div className="w-6 h-6 border-2 border-primary border-t-transparent animate-spin rounded-full"></div>
+                        </div>
+                      )}
+                    </div>
+                    <label className="flex-1">
                       <div className="bg-accent hover:bg-accent/70 transition-colors py-6 px-6 rounded-2xl text-center cursor-pointer font-bold text-sm flex flex-col items-center gap-2">
                         <FontAwesomeIcon icon={faPlus} />
-                        {uploading ? "Uploading..." : "Upload Image"}
+                        {uploadingImage ? "Uploading..." : "Upload Main Image"}
                       </div>
                       <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
-                   </label>
+                    </label>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex gap-4 pt-4">
-                <button 
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="flex-1 bg-gray-100 font-bold py-4 rounded-2xl hover:bg-gray-200 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit"
-                  disabled={isLoading || uploading}
-                  className="flex-1 bg-primary text-black font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all disabled:opacity-50"
-                >
-                   {isLoading ? "Saving..." : "Save Product"}
-                </button>
-              </div>
-            </form>
+                {/* Extra Gallery Images */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                    Extra Gallery Photos (Optional)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {formData.gallery_urls.map((url, idx) => (
+                      <div key={idx} className="relative w-20 h-20 rounded-xl overflow-hidden border border-gray-200 group">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              gallery_urls: prev.gallery_urls.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center shadow"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    <label className="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 hover:border-secondary flex flex-col items-center justify-center cursor-pointer text-xs font-bold text-gray-500">
+                      <FontAwesomeIcon icon={faPlus} />
+                      <span className="text-[10px] mt-1">{uploadingGallery ? "..." : "Add"}</span>
+                      <input type="file" multiple className="hidden" accept="image/*" onChange={handleGalleryUpload} disabled={uploadingGallery} />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Product Video Support */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                    Product Video (MP4 / WebM — Optional)
+                  </label>
+                  <div className="bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                    {formData.video_url ? (
+                      <div className="space-y-2">
+                        <video src={formData.video_url} controls playsInline className="w-full max-h-48 rounded-xl bg-black" />
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-secondary truncate max-w-[75%]">{formData.video_url}</span>
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, video_url: "" })}
+                            className="text-red-600 font-black hover:underline"
+                          >
+                            Remove Video
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                        <label className="flex-1 bg-white hover:bg-gray-50 border border-emerald-200 rounded-xl py-3 px-4 text-center cursor-pointer text-xs font-black text-secondary flex items-center justify-center gap-2">
+                          <FontAwesomeIcon icon={faVideo} />
+                          {uploadingVideo ? "Uploading Video..." : "Upload Video (.mp4 / .webm)"}
+                          <input
+                            type="file"
+                            className="hidden"
+                            accept="video/mp4,video/webm,video/quicktime"
+                            onChange={handleVideoUpload}
+                            disabled={uploadingVideo}
+                          />
+                        </label>
+                        <input
+                          type="url"
+                          placeholder="Or paste video URL..."
+                          className="flex-1 bg-white border border-gray-200 rounded-xl py-3 px-4 text-xs font-bold outline-none"
+                          value={formData.video_url}
+                          onChange={(e) => setFormData({ ...formData, video_url: e.target.value })}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex gap-4 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="flex-1 bg-gray-100 font-bold py-4 rounded-2xl hover:bg-gray-200 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isLoading || anyUploading}
+                    className="flex-1 bg-primary text-black font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all disabled:opacity-50"
+                  >
+                    {isLoading ? "Saving..." : "Save Product"}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         </div>

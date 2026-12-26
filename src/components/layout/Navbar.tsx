@@ -142,7 +142,7 @@ export default function Navbar() {
           <FontAwesomeIcon icon={faSearch} className="text-gray-500 mr-3" />
           <input
             type="text"
-            placeholder="Search for milk, vegetables, groceries..."
+            placeholder="Search milk, meat, groceries, farm fresh..."
             className="bg-transparent border-none outline-none w-full text-sm text-[#222222] placeholder:text-gray-400"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -194,7 +194,9 @@ export default function Navbar() {
       {isMobileMenuOpen && (
         <div className="md:hidden bg-background text-gray-800 absolute top-full left-0 right-0 shadow-lg border-t border-white/10 py-4 px-6 flex flex-col gap-4 animate-in slide-in-from-top">
           <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b">Home</Link>
-          <Link href="/products" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b text-secondary font-black">All Products</Link>
+          <Link href="/products?vertical=farm" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b text-secondary font-black">Fresh Farm</Link>
+          <Link href="/products?vertical=meat" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b text-rose-700 font-black">Fresh Meat</Link>
+          <Link href="/products" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b font-bold">All Products</Link>
           
           <div className="py-2">
             <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3 flex items-center gap-2">

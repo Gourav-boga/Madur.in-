@@ -2,47 +2,75 @@ import { NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB
+
+function getPersistentUploadsDir(): string {
+  // Store outside versioned build folders when UPLOAD_DIR is configured, else public/uploads
+  if (process.env.UPLOAD_DIR) {
+    return process.env.UPLOAD_DIR;
+  }
+  return path.join(process.cwd(), 'public', 'uploads');
+}
 
 export async function POST(request: Request) {
   try {
     const formData = await request.formData();
-    const file = formData.get('file') as File;
+    const file = formData.get('file') as File | null;
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
+    const mimeType = file.type || '';
+    const isVideo = mimeType.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+
+    if (isVideo && file.size > MAX_VIDEO_BYTES) {
+      return NextResponse.json({ error: 'Video size must be 50 MB or less' }, { status: 400 });
+    }
+    if (!isVideo && file.size > MAX_IMAGE_BYTES) {
+      return NextResponse.json({ error: 'Image size must be 15 MB or less' }, { status: 400 });
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Create unique filename - sanitize the original name
-    const fileExt = path.extname(file.name) || '.jpg';
     const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '-').toLowerCase();
     const fileName = `${Date.now()}-${safeName}`;
 
-    // Determine upload directory - use /tmp on serverless, public/uploads locally
-    let uploadDir: string;
-    let publicUrl: string;
-
-    // Try writing to public/uploads first
     try {
-      uploadDir = path.join(process.cwd(), 'public', 'uploads');
+      const uploadDir = getPersistentUploadsDir();
       await mkdir(uploadDir, { recursive: true });
-      const filePath = path.join(uploadDir, fileName);
-      await writeFile(filePath, buffer);
-      publicUrl = `/uploads/${fileName}`;
+      await writeFile(path.join(uploadDir, fileName), buffer);
+
+      // Also mirror into public/uploads if UPLOAD_DIR is custom so Next static / public lookup stays consistent
+      if (process.env.UPLOAD_DIR) {
+        try {
+          const publicUploads = path.join(process.cwd(), 'public', 'uploads');
+          await mkdir(publicUploads, { recursive: true });
+          await writeFile(path.join(publicUploads, fileName), buffer);
+        } catch {
+          // Non-fatal; /uploads/[...filename] route serves from UPLOAD_DIR as well
+        }
+      }
+
+      return NextResponse.json({ publicUrl: `/uploads/${fileName}`, mediaType: isVideo ? 'video' : 'image' });
     } catch (fsError: any) {
-      // Fallback: if filesystem write fails (e.g., Hostinger serverless), 
-      // return a base64 data URL so the image still works
+      if (isVideo) {
+        return NextResponse.json(
+          { error: `Could not store video on server disk: ${fsError.message}` },
+          { status: 500 }
+        );
+      }
       console.warn('Filesystem write failed, using base64 fallback:', fsError.message);
       const base64 = buffer.toString('base64');
-      const mimeType = file.type || 'image/jpeg';
-      publicUrl = `data:${mimeType};base64,${base64}`;
+      return NextResponse.json({
+        publicUrl: `data:${mimeType || 'image/jpeg'};base64,${base64}`,
+        mediaType: 'image',
+      });
     }
-
-    return NextResponse.json({ publicUrl });
   } catch (error: any) {
     console.error('Upload Error:', error);
-    return NextResponse.json({ error: `Failed to upload image: ${error.message}` }, { status: 500 });
+    return NextResponse.json({ error: `Failed to upload file: ${error.message}` }, { status: 500 });
   }
 }
