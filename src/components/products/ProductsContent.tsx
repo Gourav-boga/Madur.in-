@@ -3,7 +3,6 @@
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useState, useMemo, useEffect } from "react";
 import ProductCard from "@/components/common/ProductCard";
-import VerticalSplitCards from "@/components/common/VerticalSplitCards";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFilter, faSearch, faBox, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
@@ -171,33 +170,73 @@ function Content() {
         </div>
       </div>
 
-      {/* Equal 50/50 Vertical Switcher (Fresh Farm | Fresh Meat) */}
-      <div className="mb-5 md:mb-8 space-y-3">
-        <VerticalSplitCards
-          activeVertical={activeVertical}
-          onSelectVertical={(v) => setVerticalRoute(v)}
-        />
+      {/* Highlighted Category Strip (Mobile / Tablet) */}
+      <div
+        className={`mb-5 md:mb-8 lg:hidden rounded-2xl border-2 p-3.5 shadow-sm space-y-2.5 ${
+          activeVertical === "meat"
+            ? "bg-gradient-to-br from-[#fdf0f0] to-[#fff8f8] border-rose-200"
+            : "bg-gradient-to-br from-[#eef6ee] to-[#f8fcf8] border-emerald-200"
+        }`}
+      >
+        <div className="flex items-center justify-between px-0.5">
+          <div className="flex items-center gap-2">
+            <span
+              className={`w-1.5 h-4 rounded-full ${
+                activeVertical === "meat" ? "bg-rose-600" : "bg-secondary"
+              }`}
+            />
+            <span
+              className={`text-[11px] font-black uppercase tracking-wider ${
+                activeVertical === "meat" ? "text-rose-900" : "text-[#14451F]"
+              }`}
+            >
+              {activeVertical === "meat" ? "Fresh Meat Categories" : "Fresh Farm Categories"}
+            </span>
+          </div>
+          <span
+            className={`text-[10px] font-extrabold bg-white px-2.5 py-0.5 rounded-full border ${
+              activeVertical === "meat"
+                ? "text-rose-700 border-rose-200"
+                : "text-secondary border-emerald-200"
+            }`}
+          >
+            {visibleCategories.length} categories
+          </span>
+        </div>
 
-        {/* Mobile Category Strip */}
-        <div className="flex lg:hidden gap-3 overflow-x-auto scrollbar-hide pb-1">
+        <div className="flex gap-2.5 overflow-x-auto scrollbar-hide pb-0.5">
           <Link
             href={`/products?vertical=${activeVertical}`}
-            className={`shrink-0 flex flex-col items-center w-14 text-center ${
-              !categoryFilter ? "text-secondary" : "text-gray-600"
+            className={`shrink-0 flex flex-col items-center w-20 p-1.5 rounded-xl transition-all text-center ${
+              !categoryFilter
+                ? activeVertical === "meat"
+                  ? "bg-white ring-2 ring-rose-600 shadow-md"
+                  : "bg-white ring-2 ring-secondary shadow-md"
+                : "bg-white/75 border border-white hover:bg-white"
             }`}
           >
             <div
-              className={`w-12 h-12 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${
+              className={`w-14 h-14 rounded-full flex items-center justify-center text-xs font-black shadow-sm ${
                 !categoryFilter
                   ? activeVertical === "meat"
-                    ? "border-rose-500 bg-[#fdf0f0] text-rose-700"
-                    : "border-secondary bg-[#eef6ee] text-secondary"
-                  : "border-gray-200 bg-white"
+                    ? "bg-rose-600 text-white"
+                    : "bg-secondary text-white"
+                  : activeVertical === "meat"
+                    ? "bg-rose-50 text-rose-700 border border-rose-200"
+                    : "bg-emerald-50 text-secondary border border-emerald-200"
               }`}
             >
               ALL
             </div>
-            <span className="text-[10px] font-bold mt-1">
+            <span
+              className={`text-[11px] font-black mt-1.5 leading-tight ${
+                !categoryFilter
+                  ? activeVertical === "meat"
+                    ? "text-rose-700"
+                    : "text-secondary"
+                  : "text-gray-700"
+              }`}
+            >
               {activeVertical === "meat" ? "All Meat" : "All Farm"}
             </span>
           </Link>
@@ -207,16 +246,34 @@ function Content() {
               <Link
                 key={cat.id}
                 href={buildCategoryHref(cat.name)}
-                className="shrink-0 flex flex-col items-center w-16 text-center"
+                className={`shrink-0 flex flex-col items-center w-20 p-1.5 rounded-xl transition-all text-center ${
+                  isActive
+                    ? activeVertical === "meat"
+                      ? "bg-white ring-2 ring-rose-600 shadow-md"
+                      : "bg-white ring-2 ring-secondary shadow-md"
+                    : "bg-white/75 border border-white hover:bg-white"
+                }`}
               >
                 <div
-                  className={`w-12 h-12 rounded-full border-2 relative overflow-hidden bg-gray-50 ${
-                    isActive ? "border-secondary ring-2 ring-secondary/20" : "border-gray-200"
+                  className={`w-14 h-14 rounded-full border-2 relative overflow-hidden bg-white shadow-sm ${
+                    isActive
+                      ? activeVertical === "meat"
+                        ? "border-rose-500"
+                        : "border-secondary"
+                      : "border-white"
                   }`}
                 >
                   <SafeImg src={normalizeImageUrl(cat.image_url || cat.image)} alt={cat.name} />
                 </div>
-                <span className={`text-[10px] font-bold mt-1 leading-tight line-clamp-2 ${isActive ? "text-secondary underline" : "text-gray-700"}`}>
+                <span
+                  className={`text-[11px] font-extrabold mt-1.5 leading-tight line-clamp-2 ${
+                    isActive
+                      ? activeVertical === "meat"
+                        ? "text-rose-700"
+                        : "text-secondary"
+                      : "text-gray-800"
+                  }`}
+                >
                   {cat.name}
                 </span>
               </Link>
@@ -228,16 +285,33 @@ function Content() {
       {/* Desktop Sidebar + Product Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 md:gap-12">
         <div className="hidden lg:block space-y-6 sticky top-32 self-start">
-          <div>
-            <h3 className="text-lg font-black mb-4 flex items-center gap-2">
-              <FontAwesomeIcon icon={faFilter} className="text-secondary" />
-              Categories
+          <div
+            className={`rounded-3xl border-2 p-5 shadow-sm ${
+              activeVertical === "meat"
+                ? "bg-gradient-to-br from-[#fdf0f0] to-[#fff8f8] border-rose-200"
+                : "bg-gradient-to-br from-[#eef6ee] to-[#f8fcf8] border-emerald-200"
+            }`}
+          >
+            <h3
+              className={`text-lg font-black mb-4 flex items-center gap-2 ${
+                activeVertical === "meat" ? "text-rose-950" : "text-[#14451F]"
+              }`}
+            >
+              <FontAwesomeIcon
+                icon={faFilter}
+                className={activeVertical === "meat" ? "text-rose-600" : "text-secondary"}
+              />
+              {activeVertical === "meat" ? "Fresh Meat Categories" : "Fresh Farm Categories"}
             </h3>
             <div className="flex flex-col gap-2">
               <Link
                 href={`/products?vertical=${activeVertical}`}
                 className={`px-4 py-3 rounded-xl font-bold transition-all ${
-                  !categoryFilter ? "bg-primary text-black shadow-lg" : "hover:bg-accent text-gray-500"
+                  !categoryFilter
+                    ? activeVertical === "meat"
+                      ? "bg-rose-600 text-white shadow-lg"
+                      : "bg-secondary text-white shadow-lg"
+                    : "bg-white/80 hover:bg-white text-gray-700"
                 }`}
               >
                 {activeVertical === "meat" ? "All Fresh Meat" : "All Fresh Farm"}
@@ -248,8 +322,10 @@ function Content() {
                   href={buildCategoryHref(cat.name)}
                   className={`px-4 py-3 rounded-xl font-bold transition-all ${
                     categoryFilter?.toLowerCase() === cat.name.toLowerCase()
-                      ? "bg-secondary text-white shadow-lg"
-                      : "hover:bg-accent text-gray-600"
+                      ? activeVertical === "meat"
+                        ? "bg-rose-600 text-white shadow-lg"
+                        : "bg-secondary text-white shadow-lg"
+                      : "bg-white/80 hover:bg-white text-gray-700"
                   }`}
                 >
                   {cat.image_url || cat.image ? (
