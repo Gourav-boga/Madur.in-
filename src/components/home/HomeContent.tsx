@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faSearch,
@@ -22,6 +22,46 @@ import { useRouter } from "next/navigation";
 export default function HomeContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
+  const storeEntryRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.innerWidth >= 768) return;
+    if (sessionStorage.getItem("madur_home_auto_scrolled") === "1") return;
+    if (window.location.hash) return;
+
+    let cancelled = false;
+    const cancelAutoScroll = () => {
+      cancelled = true;
+    };
+
+    window.addEventListener("touchstart", cancelAutoScroll, { passive: true, once: true });
+    window.addEventListener("wheel", cancelAutoScroll, { passive: true, once: true });
+
+    // Wait briefly so the Hero section settles at its aspect-[16/9] height before measuring scroll position
+    const timer = window.setTimeout(() => {
+      if (cancelled || window.scrollY > 15) return;
+      const target = storeEntryRef.current;
+      if (!target) return;
+
+      // Collapsed fixed mobile navbar (without tagline) is ~76px tall; leave subtle breathing room
+      const navbarClearance = 88;
+      const targetY = Math.max(
+        0,
+        target.getBoundingClientRect().top + window.scrollY - navbarClearance
+      );
+
+      sessionStorage.setItem("madur_home_auto_scrolled", "1");
+      window.scrollTo({ top: targetY, behavior: "smooth" });
+    }, 650);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener("touchstart", cancelAutoScroll);
+      window.removeEventListener("wheel", cancelAutoScroll);
+    };
+  }, []);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -89,7 +129,7 @@ export default function HomeContent() {
         </div>
 
         {/* 50/50 Main Shopping Entry Cards */}
-        <div>
+        <div ref={storeEntryRef}>
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
               <p className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-gray-400">
