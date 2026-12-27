@@ -4,7 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useState, useMemo, useEffect } from "react";
 import ProductCard from "@/components/common/ProductCard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFilter, faSearch, faBox, faArrowRight, faMapMarkerAlt, faCheck, faChevronDown } from "@fortawesome/free-solid-svg-icons";
+import { faFilter, faSearch, faBox, faArrowRight, faCheck } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -32,13 +32,6 @@ function Content() {
 
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
-  const [meatLocations, setMeatLocations] = useState<Array<{ id: number; name: string; area?: string | null }>>([]);
-  const [meatLocationsLoaded, setMeatLocationsLoaded] = useState(false);
-  const [selectedCommunity, setSelectedCommunity] = useState<string>("");
-  const [draftCommunity, setDraftCommunity] = useState<string>("");
-  const [communityError, setCommunityError] = useState(false);
-  const [isChangingCommunity, setIsChangingCommunity] = useState(false);
-  const [communityReady, setCommunityReady] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState(urlSearchTerm);
 
@@ -66,38 +59,21 @@ function Content() {
   };
 
   useEffect(() => {
-    const saved = localStorage.getItem("madur_meat_community") || "";
-    setSelectedCommunity(saved);
-    setDraftCommunity(saved);
-    setCommunityReady(true);
-
     async function fetchData() {
       setIsLoading(true);
       try {
-        const [catRes, prodRes, locRes] = await Promise.all([
+        const [catRes, prodRes] = await Promise.all([
           fetch("/api/categoryList", { cache: "no-store" }),
           fetch("/api/productList", { cache: "no-store" }),
-          fetch("/api/meatLocations", { cache: "no-store" }),
         ]);
 
         const catData = await catRes.json();
         const prodData = await prodRes.json();
-        const locData = locRes.ok ? await locRes.json() : [];
 
         setCategories(Array.isArray(catData) ? catData : []);
         setProducts(Array.isArray(prodData) ? prodData : []);
-        const validLocs = Array.isArray(locData) ? locData : [];
-        setMeatLocations(validLocs);
-        setMeatLocationsLoaded(true);
-
-        if (saved && validLocs.length > 0 && !validLocs.some((l: any) => l.name === saved)) {
-          localStorage.removeItem("madur_meat_community");
-          setSelectedCommunity("");
-          setDraftCommunity("");
-        }
       } catch (err) {
         console.error("Failed to fetch products:", err);
-        setMeatLocationsLoaded(true);
       } finally {
         setIsLoading(false);
       }
@@ -156,160 +132,8 @@ function Content() {
       ? "Fresh Meat Products"
       : "Fresh Farm Products";
 
-  const handleConfirmCommunity = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!draftCommunity.trim()) {
-      setCommunityError(true);
-      return;
-    }
-    setCommunityError(false);
-    localStorage.setItem("madur_meat_community", draftCommunity.trim());
-    setSelectedCommunity(draftCommunity.trim());
-    setIsChangingCommunity(false);
-  };
-
-  const shouldPromptCommunity =
-    activeVertical === "meat" &&
-    communityReady &&
-    (!selectedCommunity || isChangingCommunity);
-
-  if (shouldPromptCommunity) {
-    return (
-      <div className="min-h-[75vh] bg-gradient-to-br from-[#fdf8f0] via-white to-[#fdf0f0] py-10 md:py-16 px-4 flex items-center justify-center text-black">
-        <div className="w-full max-w-md bg-white rounded-[2rem] border-2 border-rose-100 shadow-2xl p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-xs font-black text-rose-700">
-              <span>🥩</span> Fresh Meat Delivery
-            </span>
-            {isChangingCommunity && selectedCommunity ? (
-              <button
-                type="button"
-                onClick={() => setIsChangingCommunity(false)}
-                className="text-xs font-bold text-gray-500 hover:text-gray-900"
-              >
-                Cancel
-              </button>
-            ) : (
-              <Link href="/" className="text-xs font-bold text-gray-500 hover:text-gray-900">
-                ← Home
-              </Link>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 leading-tight">
-              Select Your Community
-            </h1>
-            <p className="text-xs sm:text-sm text-gray-500 font-semibold">
-              Choose the community or delivery location where Fresh Meat is currently available.
-            </p>
-          </div>
-
-          {!meatLocationsLoaded ? (
-            <div className="py-8 flex justify-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-rose-600" />
-            </div>
-          ) : meatLocations.length === 0 ? (
-            <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-5 text-center space-y-3">
-              <p className="text-sm font-black text-rose-900">
-                No Fresh Meat communities available right now
-              </p>
-              <p className="text-xs font-semibold text-rose-700/80">
-                Delivery locations are managed from Admin → Meat Locations. Please check back shortly or shop Fresh Farm products.
-              </p>
-              <Link
-                href="/products?vertical=farm"
-                className="inline-flex items-center justify-center gap-2 bg-[#1D6D2C] text-white font-black px-5 py-3 rounded-xl text-xs uppercase tracking-wider shadow"
-              >
-                Browse Fresh Farm Products
-                <FontAwesomeIcon icon={faArrowRight} />
-              </Link>
-            </div>
-          ) : (
-            <form onSubmit={handleConfirmCommunity} className="space-y-5">
-              <div className="space-y-2">
-                <label className="block text-[11px] font-black uppercase tracking-wider text-gray-600">
-                  Your Community
-                </label>
-                <div className="relative">
-                  <FontAwesomeIcon
-                    icon={faMapMarkerAlt}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#1D6D2C] text-base pointer-events-none"
-                  />
-                  <select
-                    value={draftCommunity}
-                    onChange={(e) => {
-                      setDraftCommunity(e.target.value);
-                      setCommunityError(false);
-                    }}
-                    className="w-full appearance-none bg-white border-2 border-[#1D6D2C] rounded-2xl py-3.5 pl-11 pr-10 text-sm font-bold text-gray-800 outline-none focus:ring-4 focus:ring-[#1D6D2C]/15 cursor-pointer"
-                  >
-                    <option value="">Select your community</option>
-                    {meatLocations.map((loc) => (
-                      <option key={loc.id} value={loc.name}>
-                        {loc.area && !loc.name.toLowerCase().includes(loc.area.toLowerCase())
-                          ? `${loc.name} (${loc.area})`
-                          : loc.name}
-                      </option>
-                    ))}
-                  </select>
-                  <FontAwesomeIcon
-                    icon={faChevronDown}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 text-xs pointer-events-none"
-                  />
-                </div>
-                {communityError && (
-                  <p className="text-xs font-bold text-rose-600">
-                    Please choose your community to continue.
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                className="w-full bg-[#1D6D2C] hover:bg-[#165522] text-white font-black py-4 rounded-2xl shadow-lg transition-all active:scale-[0.99] flex items-center justify-center gap-2 text-sm cursor-pointer"
-              >
-                <span>Start Shopping</span>
-                <FontAwesomeIcon icon={faArrowRight} />
-              </button>
-            </form>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="container pt-3 sm:pt-5 md:pt-8 pb-24 min-h-screen text-black">
-      {/* Selected Meat Community Banner (Fresh Meat Only) */}
-      {activeVertical === "meat" && selectedCommunity && (
-        <div className="mb-4 rounded-2xl bg-[#fdf0f0] border border-rose-200 px-4 py-2.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs shrink-0">
-              <FontAwesomeIcon icon={faMapMarkerAlt} />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-rose-700 leading-none mb-0.5">
-                Delivering Fresh Meat To
-              </p>
-              <p className="text-xs sm:text-sm font-black text-gray-900 truncate">
-                {selectedCommunity}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setDraftCommunity(selectedCommunity);
-              setIsChangingCommunity(true);
-            }}
-            className="bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-full text-xs font-black shadow-sm shrink-0"
-          >
-            Change
-          </button>
-        </div>
-      )}
-
       {/* Header & Search */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-5 md:mb-8 gap-4">
         <div>

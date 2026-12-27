@@ -43,14 +43,19 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
   const [locationLink, setLocationLink] = useState("");
   const [isLocating, setIsLocating] = useState(false);
 
-  // Fresh Meat community support (only used when cart contains Fresh Meat items)
+  // Fresh Meat community support (selected only at Checkout when cart contains Fresh Meat items)
   const [meatCommunity, setMeatCommunity] = useState("");
   const [meatLocations, setMeatLocations] = useState<Array<{ id: number; name: string; area?: string | null }>>([]);
+  const [meatLocationsLoading, setMeatLocationsLoading] = useState(false);
   const hasMeatItems = cart.some(
     (item) =>
       item.vertical === "meat" ||
       /chicken|goat|pottelu|boneless|meat/i.test(item.category || "")
   );
+  const isMeatDeliveryUnavailable =
+    hasMeatItems &&
+    !meatLocationsLoading &&
+    (meatLocations.length === 0 || meatCommunity === "__UNLISTED__");
 
   // Force Online Payment only
   const [paymentMethod, setPaymentMethod] = useState("Online Payment");
@@ -79,15 +84,16 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
         }
       });
 
-      // Load saved meat community & active locations if cart has meat products
-      const savedCommunity = localStorage.getItem("madur_meat_community") || "";
-      if (savedCommunity) setMeatCommunity(savedCommunity);
+      // Fetch active Fresh Meat communities on Checkout open
+      setMeatCommunity("");
+      setMeatLocationsLoading(true);
       fetch("/api/meatLocations", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : []))
         .then((rows) => {
-          if (Array.isArray(rows)) setMeatLocations(rows);
+          setMeatLocations(Array.isArray(rows) ? rows : []);
         })
-        .catch(() => {});
+        .catch(() => setMeatLocations([]))
+        .finally(() => setMeatLocationsLoading(false));
 
       return () => {
         const existingScript = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
@@ -137,7 +143,10 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       email: customerEmail,
       address: address,
       location: locationLink,
-      meatCommunity: hasMeatItems ? meatCommunity : undefined
+      meatCommunity:
+        hasMeatItems && meatCommunity && meatCommunity !== "__UNLISTED__"
+          ? meatCommunity
+          : undefined
     };
     
     // Use frozen data if available, otherwise fallback to current state
@@ -250,11 +259,25 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       return;
     }
 
-    if (hasMeatItems && meatLocations.length > 0 && !meatCommunity) {
-      setError("Please select your Fresh Meat delivery community.");
-      const form = document.querySelector('.custom-scrollbar');
-      if (form) form.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+    if (hasMeatItems) {
+      if (meatLocationsLoading) {
+        setError("Loading available Fresh Meat delivery communities. Please wait a moment.");
+        const form = document.querySelector('.custom-scrollbar');
+        if (form) form.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (meatLocations.length === 0 || meatCommunity === "__UNLISTED__") {
+        setError("Meat delivery is currently unavailable in that location.");
+        const form = document.querySelector('.custom-scrollbar');
+        if (form) form.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (!meatCommunity) {
+        setError("Please select an available community for Fresh Meat delivery.");
+        const form = document.querySelector('.custom-scrollbar');
+        if (form) form.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
     }
 
     setIsLoading(true);
@@ -282,7 +305,10 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       customer_phone: customerPhone,
       customer_email: customerEmail,
       location_link: locationLink,
-      meat_community: hasMeatItems && meatCommunity ? meatCommunity : undefined,
+      meat_community:
+        hasMeatItems && meatCommunity && meatCommunity !== "__UNLISTED__"
+          ? meatCommunity
+          : undefined,
       items: cart.map(item => ({
         product_id: item.id,
         quantity: item.quantity,
@@ -455,27 +481,48 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
           </div>
 
           {hasMeatItems && (
-            <div className="bg-[#fdf0f0] border border-rose-200 rounded-2xl p-4 space-y-2">
+            <div className="bg-[#fdf0f0] border border-rose-200 rounded-2xl p-4 space-y-2.5">
               <label className="text-[10px] font-black text-rose-800 uppercase tracking-widest flex items-center gap-1.5">
                 <FontAwesomeIcon icon={faMapMarkerAlt} />
-                Fresh Meat Delivery Community *
+                Select Available Community (Fresh Meat Delivery) *
               </label>
-              <select
-                value={meatCommunity}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setMeatCommunity(val);
-                  if (val) localStorage.setItem("madur_meat_community", val);
-                }}
-                className="w-full bg-white border border-rose-200 rounded-xl py-3 px-4 text-sm font-bold text-gray-800 outline-none focus:border-rose-500"
-              >
-                <option value="">Select your community</option>
-                {meatLocations.map((loc) => (
-                  <option key={loc.id} value={loc.name}>
-                    {loc.name}
-                  </option>
-                ))}
-              </select>
+
+              {meatLocationsLoading ? (
+                <div className="bg-white border border-rose-200 rounded-xl py-3 px-4 text-xs font-bold text-gray-500">
+                  Loading available communities...
+                </div>
+              ) : meatLocations.length === 0 ? (
+                <div className="bg-white border border-rose-300 rounded-xl p-3.5 text-xs font-black text-rose-700">
+                  Meat delivery is currently unavailable in that location. No delivery communities are currently active.
+                </div>
+              ) : (
+                <>
+                  <select
+                    value={meatCommunity}
+                    onChange={(e) => {
+                      setMeatCommunity(e.target.value);
+                      if (error) setError("");
+                    }}
+                    className="w-full bg-white border border-rose-200 rounded-xl py-3 px-4 text-sm font-bold text-gray-800 outline-none focus:border-rose-500"
+                  >
+                    <option value="">Select your community</option>
+                    {meatLocations.map((loc) => (
+                      <option key={loc.id} value={loc.name}>
+                        {loc.area && !loc.name.toLowerCase().includes(loc.area.toLowerCase())
+                          ? `${loc.name} (${loc.area})`
+                          : loc.name}
+                      </option>
+                    ))}
+                    <option value="__UNLISTED__">My community is not listed</option>
+                  </select>
+
+                  {meatCommunity === "__UNLISTED__" && (
+                    <div className="bg-white border border-rose-300 rounded-xl p-3 text-xs font-black text-rose-700">
+                      Meat delivery is currently unavailable in that location. Please choose one of the available communities above to place your order.
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )}
 
@@ -559,11 +606,13 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
 
             <button 
               type="submit"
-              disabled={isLoading}
-              className="w-full bg-secondary text-white font-black py-5 rounded-2xl shadow-xl hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-3 text-sm uppercase tracking-widest"
+              disabled={isLoading || isMeatDeliveryUnavailable}
+              className="w-full bg-secondary text-white font-black py-5 rounded-2xl shadow-xl hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-3 text-sm uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <div className="w-6 h-6 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>
+              ) : isMeatDeliveryUnavailable ? (
+                <span>Meat Delivery Unavailable</span>
               ) : (
                 <>
                   <FontAwesomeIcon icon={faCheckCircle} />
