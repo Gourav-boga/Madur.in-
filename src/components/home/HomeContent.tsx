@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faSearch,
   faArrowRight,
   faPaperPlane,
   faQuoteLeft,
@@ -17,52 +16,8 @@ import HomeBanners from "@/components/home/HomeBanners";
 import Link from "next/link";
 import Image from "next/image";
 import Hero from "@/components/home/Hero";
-import { useRouter } from "next/navigation";
 
 export default function HomeContent() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const router = useRouter();
-  const storeEntryRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.innerWidth >= 768) return;
-    if (sessionStorage.getItem("madur_home_auto_scrolled") === "1") return;
-    if (window.location.hash) return;
-
-    let cancelled = false;
-    const cancelAutoScroll = () => {
-      cancelled = true;
-    };
-
-    window.addEventListener("touchstart", cancelAutoScroll, { passive: true, once: true });
-    window.addEventListener("wheel", cancelAutoScroll, { passive: true, once: true });
-
-    // Wait briefly so the Hero section settles at its aspect-[16/9] height before measuring scroll position
-    const timer = window.setTimeout(() => {
-      if (cancelled || window.scrollY > 15) return;
-      const target = storeEntryRef.current;
-      if (!target) return;
-
-      // Collapsed fixed mobile navbar (without tagline) is ~76px tall; leave subtle breathing room
-      const navbarClearance = 88;
-      const targetY = Math.max(
-        0,
-        target.getBoundingClientRect().top + window.scrollY - navbarClearance
-      );
-
-      sessionStorage.setItem("madur_home_auto_scrolled", "1");
-      window.scrollTo({ top: targetY, behavior: "smooth" });
-    }, 650);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      window.removeEventListener("touchstart", cancelAutoScroll);
-      window.removeEventListener("wheel", cancelAutoScroll);
-    };
-  }, []);
-
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -99,37 +54,13 @@ export default function HomeContent() {
     setFormData({ name: "", phone: "", message: "" });
   };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
-    }
-  };
-
   return (
     <div className="flex flex-col gap-5 md:gap-12 pb-6 md:pb-20">
       <Hero />
 
-      {/* Search Bar (Mobile) + Equal 50/50 Shop By Cards */}
-      <section className="container pt-1 md:pt-2 space-y-4">
-        <div className="md:hidden">
-          <form
-            onSubmit={handleSearch}
-            className="flex items-center bg-white border border-secondary/20 rounded-xl px-4 py-3 shadow-md"
-          >
-            <FontAwesomeIcon icon={faSearch} className="text-secondary mr-3 text-sm" />
-            <input
-              type="text"
-              placeholder="Search milk, meat, groceries, farm fresh..."
-              className="bg-transparent border-none outline-none w-full text-sm text-[#222222] placeholder:text-gray-400"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </form>
-        </div>
-
-        {/* 50/50 Main Shopping Entry Cards */}
-        <div ref={storeEntryRef}>
+      {/* 50/50 Main Shopping Entry Cards */}
+      <section className="container pt-1 md:pt-2">
+        <div>
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
               <p className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-gray-400">

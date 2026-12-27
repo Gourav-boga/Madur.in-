@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Package, ShoppingBag, ShoppingCart, User } from "lucide-react";
+import { Home, Package, Search, ShoppingCart, User } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
 export default function BottomNavigation() {
@@ -45,9 +45,9 @@ export default function BottomNavigation() {
       isActive: isOrdersTab,
     },
     {
-      label: "Shop",
+      label: "Search",
       href: "/products",
-      icon: ShoppingBag,
+      icon: Search,
       isActive: pathname === "/products",
     },
     {
