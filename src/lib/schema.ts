@@ -73,7 +73,7 @@ async function ensureMeatDeliveryDatesTable() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
     await mysql.query(
-      "INSERT IGNORE INTO `settings` (`key`, `value`) VALUES ('meat_delivery_slot_tag', 'Morning deliveries up to 10:00 AM'), ('meat_default_cutoff_time', '13:00')"
+      "INSERT IGNORE INTO `settings` (`key`, `value`) VALUES ('meat_delivery_slot_tag', 'Morning deliveries up to 10:00 AM'), ('meat_default_cutoff_time', '13:00'), ('meat_enable_all_sundays', '0')"
     );
   } catch (err: any) {
     console.warn('meat_delivery_dates table check skipped:', err?.message);

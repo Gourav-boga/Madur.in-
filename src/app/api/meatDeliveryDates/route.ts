@@ -2,20 +2,25 @@ import { NextResponse } from 'next/server';
 import mysql from '@/lib/mysql';
 import { ensureStorefrontSchema } from '@/lib/schema';
 import {
+  buildOpenDeliveryDates,
   DEFAULT_MEAT_CUTOFF_TIME,
   DEFAULT_MEAT_SLOT_TAG,
   getNowIST,
-  isDeliveryDateOpen,
   MeatDeliveryDateRow,
 } from '@/lib/meatSchedule';
 
-async function getScheduleSettings(): Promise<{ slotTag: string; defaultCutoff: string }> {
+async function getScheduleSettings(): Promise<{
+  slotTag: string;
+  defaultCutoff: string;
+  enableAllSundays: boolean;
+}> {
   const rows = (await mysql.query(
-    "SELECT `key`, `value` FROM `settings` WHERE `key` IN ('meat_delivery_slot_tag', 'meat_default_cutoff_time')"
+    "SELECT `key`, `value` FROM `settings` WHERE `key` IN ('meat_delivery_slot_tag', 'meat_default_cutoff_time', 'meat_enable_all_sundays')"
   )) as Array<{ key: string; value: string }>;
 
   let slotTag = DEFAULT_MEAT_SLOT_TAG;
   let defaultCutoff = DEFAULT_MEAT_CUTOFF_TIME;
+  let enableAllSundays = false;
 
   if (Array.isArray(rows)) {
     for (const r of rows) {
@@ -23,9 +28,12 @@ async function getScheduleSettings(): Promise<{ slotTag: string; defaultCutoff: 
       if (r.key === 'meat_default_cutoff_time' && /^\d{2}:\d{2}/.test(r.value || '')) {
         defaultCutoff = r.value.slice(0, 5);
       }
+      if (r.key === 'meat_enable_all_sundays') {
+        enableAllSundays = r.value === '1' || r.value === 'true';
+      }
     }
   }
-  return { slotTag, defaultCutoff };
+  return { slotTag, defaultCutoff, enableAllSundays };
 }
 
 export async function GET(request: Request) {
@@ -34,7 +42,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const includeAll = searchParams.get('all') === '1';
 
-    const [{ slotTag, defaultCutoff }, rows] = await Promise.all([
+    const [{ slotTag, defaultCutoff, enableAllSundays }, rows] = await Promise.all([
       getScheduleSettings(),
       mysql.query(
         'SELECT `id`, `delivery_date`, `label`, `cutoff_time`, `is_active`, `created_at` FROM `meat_delivery_dates` ORDER BY `delivery_date` ASC'
@@ -48,21 +56,22 @@ export async function GET(request: Request) {
       return NextResponse.json({
         slotTag,
         defaultCutoff,
+        enableAllSundays,
         nowIST,
         dates: safeRows,
       });
     }
 
-    const openDates = safeRows
-      .filter((row) => isDeliveryDateOpen(row, nowIST, defaultCutoff))
-      .map((row) => ({
-        id: row.id,
-        delivery_date: row.delivery_date,
-        label: row.label || null,
-      }));
+    const openDates = buildOpenDeliveryDates({
+      manualRows: safeRows,
+      enableAllSundays,
+      nowIST,
+      defaultCutoffTime: defaultCutoff,
+    });
 
     return NextResponse.json({
       slotTag,
+      enableAllSundays,
       dates: openDates,
     });
   } catch (error: any) {
@@ -75,6 +84,15 @@ export async function POST(request: Request) {
   try {
     await ensureStorefrontSchema();
     const body = await request.json();
+
+    if (body.action === 'toggleSundays') {
+      const val = body.enableAllSundays ? '1' : '0';
+      await mysql.query(
+        "INSERT INTO `settings` (`key`, `value`) VALUES ('meat_enable_all_sundays', ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)",
+        [val]
+      );
+      return NextResponse.json({ success: true, enableAllSundays: val === '1' });
+    }
 
     if (body.action === 'updateSettings') {
       const slotTag =
@@ -90,10 +108,19 @@ export async function POST(request: Request) {
         "INSERT INTO `settings` (`key`, `value`) VALUES ('meat_delivery_slot_tag', ?), ('meat_default_cutoff_time', ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)",
         [slotTag, defaultCutoff]
       );
+
+      if (body.enableAllSundays !== undefined) {
+        const val = body.enableAllSundays ? '1' : '0';
+        await mysql.query(
+          "INSERT INTO `settings` (`key`, `value`) VALUES ('meat_enable_all_sundays', ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)",
+          [val]
+        );
+      }
+
       return NextResponse.json({ success: true, slotTag, defaultCutoff });
     }
 
-    // Batch quick-add support (e.g. Quick Add Next 4 Sundays)
+    // Batch quick-add support
     if (Array.isArray(body.dates)) {
       let added = 0;
       for (const item of body.dates) {

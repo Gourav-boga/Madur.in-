@@ -8,6 +8,7 @@ import {
   formatDeliveryDateFriendly,
   getNowIST,
   isDeliveryDateOpen,
+  isSundayISO,
   MeatDeliveryDateRow,
 } from "@/lib/meatSchedule";
 
@@ -89,11 +90,31 @@ export async function placeOrderAction(orderData: {
         [orderData.meat_delivery_date]
       )) as MeatDeliveryDateRow[];
       const settingRows = (await mysql.query(
-        "SELECT `value` FROM `settings` WHERE `key` = 'meat_default_cutoff_time' LIMIT 1"
-      )) as Array<{ value: string }>;
-      const defaultCutoff = settingRows?.[0]?.value || DEFAULT_MEAT_CUTOFF_TIME;
+        "SELECT `key`, `value` FROM `settings` WHERE `key` IN ('meat_default_cutoff_time', 'meat_enable_all_sundays')"
+      )) as Array<{ key: string; value: string }>;
 
-      if (!Array.isArray(dateRows) || dateRows.length === 0 || !isDeliveryDateOpen(dateRows[0], getNowIST(), defaultCutoff)) {
+      let defaultCutoff = DEFAULT_MEAT_CUTOFF_TIME;
+      let enableAllSundays = false;
+      for (const s of settingRows || []) {
+        if (s.key === "meat_default_cutoff_time" && s.value) defaultCutoff = s.value;
+        if (s.key === "meat_enable_all_sundays") {
+          enableAllSundays = s.value === "1" || s.value === "true";
+        }
+      }
+
+      const nowIST = getNowIST();
+      let isAllowed = false;
+      if (Array.isArray(dateRows) && dateRows.length > 0) {
+        isAllowed = isDeliveryDateOpen(dateRows[0], nowIST, defaultCutoff);
+      } else if (enableAllSundays && isSundayISO(orderData.meat_delivery_date)) {
+        isAllowed = isDeliveryDateOpen(
+          { delivery_date: orderData.meat_delivery_date, cutoff_time: null, is_active: 1 },
+          nowIST,
+          defaultCutoff
+        );
+      }
+
+      if (!isAllowed) {
         return {
           success: false,
           error: "That Fresh Meat delivery date is no longer available. Please choose another available date.",

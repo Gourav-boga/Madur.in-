@@ -15,8 +15,11 @@ import {
   faMapMarkerAlt,
   faClock,
   faSave,
+  faToggleOn,
+  faToggleOff,
 } from "@fortawesome/free-solid-svg-icons";
 import {
+  buildOpenDeliveryDates,
   DEFAULT_MEAT_CUTOFF_TIME,
   DEFAULT_MEAT_SLOT_TAG,
   formatDeliveryDateFriendly,
@@ -30,13 +33,14 @@ export default function AdminMeatDatesPage() {
   const [dates, setDates] = useState<MeatDeliveryDateRow[]>([]);
   const [slotTag, setSlotTag] = useState(DEFAULT_MEAT_SLOT_TAG);
   const [defaultCutoff, setDefaultCutoff] = useState(DEFAULT_MEAT_CUTOFF_TIME);
+  const [enableAllSundays, setEnableAllSundays] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [settingsSavedMsg, setSettingsSavedMsg] = useState(false);
 
-  // Add date form state
+  // Add special date form state
   const [newDate, setNewDate] = useState("");
-  const [newLabel, setNewLabel] = useState("Sunday Delivery");
+  const [newLabel, setNewLabel] = useState("Special Day Delivery");
   const [newCutoff, setNewCutoff] = useState("");
 
   // Edit modal state
@@ -56,6 +60,7 @@ export default function AdminMeatDatesPage() {
       const data = await res.json();
       if (data.slotTag) setSlotTag(data.slotTag);
       if (data.defaultCutoff) setDefaultCutoff(data.defaultCutoff);
+      setEnableAllSundays(Boolean(data.enableAllSundays));
       setDates(Array.isArray(data.dates) ? data.dates : []);
     } catch (err) {
       console.error("Failed to fetch meat delivery schedule:", err);
@@ -63,6 +68,27 @@ export default function AdminMeatDatesPage() {
       setIsLoading(false);
     }
   }
+
+  const handleToggleAllSundays = async () => {
+    const nextValue = !enableAllSundays;
+    setIsSaving(true);
+    try {
+      const res = await fetch("/api/meatDeliveryDates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "toggleSundays",
+          enableAllSundays: nextValue,
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to toggle Sundays");
+      setEnableAllSundays(nextValue);
+    } catch (err: any) {
+      alert(err.message || "Error toggling Sunday delivery schedule");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,6 +102,7 @@ export default function AdminMeatDatesPage() {
           action: "updateSettings",
           slotTag: slotTag.trim() || DEFAULT_MEAT_SLOT_TAG,
           defaultCutoff: defaultCutoff || DEFAULT_MEAT_CUTOFF_TIME,
+          enableAllSundays,
         }),
       });
       if (!res.ok) throw new Error("Failed to save settings");
@@ -111,36 +138,6 @@ export default function AdminMeatDatesPage() {
       await fetchSchedule();
     } catch (err: any) {
       alert(err.message || "Failed to add delivery date");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleQuickAddSundays = async () => {
-    setIsSaving(true);
-    try {
-      const { date: todayIST } = getNowIST();
-      const [y, m, d] = todayIST.split("-").map(Number);
-      const start = new Date(Date.UTC(y, m - 1, d));
-      const dayOfWeek = start.getUTCDay(); // 0 = Sun
-      const daysUntilFirstSunday = dayOfWeek === 0 ? 0 : 7 - dayOfWeek;
-
-      const batch: Array<{ delivery_date: string; label: string }> = [];
-      for (let i = 0; i < 4; i++) {
-        const dt = new Date(start.getTime() + (daysUntilFirstSunday + i * 7) * 86400000);
-        const iso = dt.toISOString().slice(0, 10);
-        batch.push({ delivery_date: iso, label: "Sunday Delivery" });
-      }
-
-      const res = await fetch("/api/meatDeliveryDates", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dates: batch }),
-      });
-      if (!res.ok) throw new Error("Failed to add upcoming Sundays");
-      await fetchSchedule();
-    } catch (err: any) {
-      alert(err.message || "Error adding Sundays");
     } finally {
       setIsSaving(false);
     }
@@ -204,7 +201,12 @@ export default function AdminMeatDatesPage() {
   };
 
   const nowIST = getNowIST();
-  const bookableCount = dates.filter((row) => isDeliveryDateOpen(row, nowIST, defaultCutoff)).length;
+  const openDatesPreview = buildOpenDeliveryDates({
+    manualRows: dates,
+    enableAllSundays,
+    nowIST,
+    defaultCutoffTime: defaultCutoff,
+  });
 
   return (
     <div className="min-h-screen bg-accent/30 p-4 md:p-8 text-black">
@@ -223,7 +225,7 @@ export default function AdminMeatDatesPage() {
                 Meat Delivery Schedule
               </h1>
               <p className="text-xs md:text-sm font-bold text-gray-500">
-                Manage Sundays &amp; special delivery dates shown during Checkout ({bookableCount} bookable now / {dates.length} total)
+                {openDatesPreview.length} upcoming delivery dates available at Checkout
               </p>
             </div>
           </div>
@@ -235,6 +237,54 @@ export default function AdminMeatDatesPage() {
             <FontAwesomeIcon icon={faMapMarkerAlt} />
             Manage Meat Locations
           </Link>
+        </div>
+
+        {/* 1-CLICK ALL SUNDAYS ENABLE / DISABLE CARD */}
+        <div
+          className={`rounded-[2rem] border-2 p-6 md:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
+            enableAllSundays
+              ? "bg-emerald-50 border-emerald-300"
+              : "bg-white border-rose-200"
+          }`}
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span
+                className={`px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                  enableAllSundays
+                    ? "bg-emerald-600 text-white"
+                    : "bg-gray-200 text-gray-600"
+                }`}
+              >
+                {enableAllSundays ? "Active — All Sundays Enabled" : "Manual Dates Only"}
+              </span>
+            </div>
+            <h2 className="text-xl font-black text-gray-900">
+              Automatic Weekly Sunday Deliveries
+            </h2>
+            <p className="text-xs md:text-sm font-semibold text-gray-600">
+              {enableAllSundays
+                ? "All upcoming Sundays are automatically enabled on the Checkout calendar (plus any custom special dates below). You can pause a specific Sunday below if needed."
+                : "Automatic Sundays are OFF. Turn ON to enable every Sunday automatically, or manually add individual Sundays & special dates below."}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={handleToggleAllSundays}
+            className={`px-6 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg flex items-center justify-center gap-3 shrink-0 transition-all cursor-pointer disabled:opacity-50 ${
+              enableAllSundays
+                ? "bg-rose-600 text-white hover:bg-rose-700"
+                : "bg-secondary text-white hover:opacity-90"
+            }`}
+          >
+            <FontAwesomeIcon
+              icon={enableAllSundays ? faToggleOn : faToggleOff}
+              className="text-lg"
+            />
+            <span>{enableAllSundays ? "Disable All Sundays" : "Enable All Sundays"}</span>
+          </button>
         </div>
 
         {/* Dynamic Schedule Tag & Auto-Disable Settings */}
@@ -302,27 +352,23 @@ export default function AdminMeatDatesPage() {
           </div>
         </form>
 
-        {/* Add Delivery Date Card */}
+        {/* Add Custom Special Date / Specific Sunday Override Card */}
         <form
           onSubmit={handleAddDate}
           className="bg-white rounded-[2rem] shadow-sm border border-gray-100 p-6 md:p-8 space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                <FontAwesomeIcon icon={faCalendarAlt} />
-              </span>
-              <h2 className="text-lg font-black text-gray-900">Add Delivery Date (Sunday or Special Day)</h2>
+          <div className="flex items-center gap-2">
+            <span className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <FontAwesomeIcon icon={faCalendarAlt} />
+            </span>
+            <div>
+              <h2 className="text-lg font-black text-gray-900">
+                Add Custom Special Date (or Specific Sunday Override)
+              </h2>
+              <p className="text-xs font-semibold text-gray-500">
+                Add festival/special days, or add a specific Sunday to customize its label/disable time or pause it.
+              </p>
             </div>
-
-            <button
-              type="button"
-              onClick={handleQuickAddSundays}
-              disabled={isSaving}
-              className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-black px-4 py-2 rounded-xl text-xs uppercase tracking-wider transition-all"
-            >
-              + Quick Add Next 4 Sundays
-            </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
@@ -346,7 +392,7 @@ export default function AdminMeatDatesPage() {
               </label>
               <input
                 type="text"
-                placeholder="e.g. Sunday Delivery / Sankranti Special"
+                placeholder="e.g. Sankranti Special / Sunday Delivery"
                 className="w-full bg-accent/40 border border-gray-200 rounded-xl px-4 py-3 text-sm font-bold outline-none focus:border-secondary"
                 value={newLabel}
                 onChange={(e) => setNewLabel(e.target.value)}
@@ -378,11 +424,13 @@ export default function AdminMeatDatesPage() {
           </div>
         </form>
 
-        {/* Scheduled Dates List */}
+        {/* Manual Special Dates / Overrides List */}
         <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
           <div className="p-5 md:p-6 border-b border-gray-100 bg-[#fdf0f0]/50 flex items-center justify-between gap-3">
             <div>
-              <h3 className="text-lg font-black text-gray-900">Scheduled Meat Delivery Dates</h3>
+              <h3 className="text-lg font-black text-gray-900">
+                Custom Special Dates &amp; Sunday Overrides
+              </h3>
               <p className="text-xs font-bold text-gray-500">
                 Current IST: {formatDeliveryDateFriendly(nowIST.date)} · {formatTime12Hour(nowIST.time)}
               </p>
@@ -396,9 +444,15 @@ export default function AdminMeatDatesPage() {
           ) : dates.length === 0 ? (
             <div className="p-12 text-center space-y-2">
               <div className="text-4xl">🗓️</div>
-              <p className="font-black text-gray-800">No delivery dates scheduled yet</p>
+              <p className="font-black text-gray-800">
+                {enableAllSundays
+                  ? "All upcoming Sundays are enabled automatically!"
+                  : "No custom dates added yet"}
+              </p>
               <p className="text-xs text-gray-500 font-semibold">
-                Customers currently see: &ldquo;Our next meat delivery date will be announced soon. Stay tuned!&rdquo;
+                {enableAllSundays
+                  ? "Use the form above anytime to add special festival delivery dates or override a specific Sunday."
+                  : "Turn ON 'Enable All Sundays' above or add manual delivery dates. Right now customers see: 'Our next meat delivery date will be announced soon. Stay tuned!'"}
               </p>
             </div>
           ) : (
@@ -513,7 +567,7 @@ export default function AdminMeatDatesPage() {
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Sunday Delivery"
+                  placeholder="e.g. Special Day Delivery"
                   className="w-full bg-accent/40 border border-gray-200 rounded-xl px-4 py-3 text-sm font-bold outline-none focus:border-secondary"
                   value={editLabel}
                   onChange={(e) => setEditLabel(e.target.value)}
