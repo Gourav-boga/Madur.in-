@@ -11,7 +11,7 @@ export default function StreamingTagline() {
 
   return (
     <div
-      className={`block bg-[#4CBB17] text-white overflow-hidden whitespace-nowrap transition-colors ${
+      className={`block bg-[#174D32] text-white overflow-hidden whitespace-nowrap transition-colors ${
         isHome ? "py-1" : "py-0.5"
       }`}
     >
