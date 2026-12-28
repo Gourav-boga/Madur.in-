@@ -3,6 +3,13 @@
 import mysql from "@/lib/mysql";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
+import {
+  DEFAULT_MEAT_CUTOFF_TIME,
+  formatDeliveryDateFriendly,
+  getNowIST,
+  isDeliveryDateOpen,
+  MeatDeliveryDateRow,
+} from "@/lib/meatSchedule";
 
 const JWT_SECRET = process.env.JWT_SECRET || "fallback-secret-for-dev-only-change-this";
 
@@ -15,6 +22,7 @@ export async function placeOrderAction(orderData: {
   customer_email: string;
   location_link?: string;
   meat_community?: string;
+  meat_delivery_date?: string;
   delivery_charge: number;
   items: {
     product_id: string;
@@ -72,11 +80,37 @@ export async function placeOrderAction(orderData: {
       await mysql.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS location_link TEXT`);
       await mysql.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_charge DECIMAL(10, 2) DEFAULT 0.00`);
       await mysql.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS meat_community VARCHAR(255) DEFAULT NULL`);
+      await mysql.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS meat_delivery_date VARCHAR(32) DEFAULT NULL`);
     } catch (e) { /* ignore */ }
 
-    const formattedShippingAddress = orderData.meat_community
-      ? `[Meat Community: ${orderData.meat_community}] ${orderData.shipping_address}`
-      : orderData.shipping_address;
+    if (orderData.meat_delivery_date) {
+      const dateRows = (await mysql.query(
+        "SELECT `id`, `delivery_date`, `label`, `cutoff_time`, `is_active` FROM `meat_delivery_dates` WHERE `delivery_date` = ? LIMIT 1",
+        [orderData.meat_delivery_date]
+      )) as MeatDeliveryDateRow[];
+      const settingRows = (await mysql.query(
+        "SELECT `value` FROM `settings` WHERE `key` = 'meat_default_cutoff_time' LIMIT 1"
+      )) as Array<{ value: string }>;
+      const defaultCutoff = settingRows?.[0]?.value || DEFAULT_MEAT_CUTOFF_TIME;
+
+      if (!Array.isArray(dateRows) || dateRows.length === 0 || !isDeliveryDateOpen(dateRows[0], getNowIST(), defaultCutoff)) {
+        return {
+          success: false,
+          error: "That Fresh Meat delivery date is no longer available. Please choose another available date.",
+        };
+      }
+    }
+
+    const meatMetaParts: string[] = [];
+    if (orderData.meat_community) meatMetaParts.push(`Meat Community: ${orderData.meat_community}`);
+    if (orderData.meat_delivery_date) {
+      meatMetaParts.push(`Meat Delivery Date: ${formatDeliveryDateFriendly(orderData.meat_delivery_date)}`);
+    }
+
+    const formattedShippingAddress =
+      meatMetaParts.length > 0
+        ? `[${meatMetaParts.join(" | ")}] ${orderData.shipping_address}`
+        : orderData.shipping_address;
 
     // 3. Insert Order
     const orderResult: any = await mysql.insert('orders', {
@@ -87,6 +121,7 @@ export async function placeOrderAction(orderData: {
       shipping_address: formattedShippingAddress,
       location_link: orderData.location_link,
       meat_community: orderData.meat_community || null,
+      meat_delivery_date: orderData.meat_delivery_date || null,
       total_amount: orderData.total_amount,
       delivery_charge: orderData.delivery_charge,
       payment_method: orderData.payment_method,

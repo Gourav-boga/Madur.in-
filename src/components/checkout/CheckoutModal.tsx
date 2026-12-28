@@ -1,12 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTimes, faCheckCircle, faShippingFast, faCreditCard, faTruck, faMapMarkerAlt } from "@fortawesome/free-solid-svg-icons";
+import {
+  faTimes,
+  faCheckCircle,
+  faShippingFast,
+  faCreditCard,
+  faTruck,
+  faMapMarkerAlt,
+  faCalendarAlt,
+  faChevronLeft,
+  faChevronRight,
+} from "@fortawesome/free-solid-svg-icons";
 import { placeOrderAction } from "@/lib/actions/orders";
 import { formatOrderWhatsAppMessage, sendWhatsAppNotification } from "@/lib/whatsappUtil";
 import { useCart } from "@/context/CartContext";
 import { useRouter } from "next/navigation";
+import { DEFAULT_MEAT_SLOT_TAG, formatDeliveryDateFriendly } from "@/lib/meatSchedule";
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -43,19 +54,31 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
   const [locationLink, setLocationLink] = useState("");
   const [isLocating, setIsLocating] = useState(false);
 
-  // Fresh Meat community support (selected only at Checkout when cart contains Fresh Meat items)
+  // Fresh Meat community & delivery schedule support (only used when cart contains Fresh Meat items)
   const [meatCommunity, setMeatCommunity] = useState("");
   const [meatLocations, setMeatLocations] = useState<Array<{ id: number; name: string; area?: string | null }>>([]);
   const [meatLocationsLoading, setMeatLocationsLoading] = useState(false);
+
+  const [meatDates, setMeatDates] = useState<Array<{ id: number; delivery_date: string; label?: string | null }>>([]);
+  const [meatSlotTag, setMeatSlotTag] = useState(DEFAULT_MEAT_SLOT_TAG);
+  const [meatScheduleLoading, setMeatScheduleLoading] = useState(false);
+  const [selectedMeatDate, setSelectedMeatDate] = useState("");
+  const [calYear, setCalYear] = useState(() => new Date().getFullYear());
+  const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
+
   const hasMeatItems = cart.some(
     (item) =>
       item.vertical === "meat" ||
       /chicken|goat|pottelu|boneless|meat/i.test(item.category || "")
   );
-  const isMeatDeliveryUnavailable =
+  const isMeatLocationUnavailable =
     hasMeatItems &&
     !meatLocationsLoading &&
     (meatLocations.length === 0 || meatCommunity === "__UNLISTED__");
+  const isMeatDateUnavailable =
+    hasMeatItems && !meatScheduleLoading && meatDates.length === 0;
+  const isMeatDeliveryUnavailable =
+    isMeatLocationUnavailable || isMeatDateUnavailable;
 
   // Force Online Payment only
   const [paymentMethod, setPaymentMethod] = useState("Online Payment");
@@ -84,9 +107,12 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
         }
       });
 
-      // Fetch active Fresh Meat communities on Checkout open
+      // Fetch active Fresh Meat communities & available delivery dates on Checkout open
       setMeatCommunity("");
+      setSelectedMeatDate("");
       setMeatLocationsLoading(true);
+      setMeatScheduleLoading(true);
+
       fetch("/api/meatLocations", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : []))
         .then((rows) => {
@@ -94,6 +120,21 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
         })
         .catch(() => setMeatLocations([]))
         .finally(() => setMeatLocationsLoading(false));
+
+      fetch("/api/meatDeliveryDates", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : { slotTag: DEFAULT_MEAT_SLOT_TAG, dates: [] }))
+        .then((data) => {
+          if (data?.slotTag) setMeatSlotTag(data.slotTag);
+          const rows = Array.isArray(data?.dates) ? data.dates : [];
+          setMeatDates(rows);
+          if (rows.length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(rows[0].delivery_date)) {
+            const [y, m] = rows[0].delivery_date.split("-").map(Number);
+            setCalYear(y);
+            setCalMonth(m - 1);
+          }
+        })
+        .catch(() => setMeatDates([]))
+        .finally(() => setMeatScheduleLoading(false));
 
       return () => {
         const existingScript = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
@@ -114,6 +155,34 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       }, 1000);
     }
   }, [isSuccess, placedOrderId, whatsappSent]);
+
+  const activeMeatDateMap = useMemo(() => {
+    const map = new Map<string, { id: number; delivery_date: string; label?: string | null }>();
+    for (const d of meatDates) {
+      map.set(d.delivery_date, d);
+    }
+    return map;
+  }, [meatDates]);
+
+  const calendarDays = useMemo(() => {
+    const firstWeekday = new Date(Date.UTC(calYear, calMonth, 1)).getUTCDay();
+    const totalDays = new Date(Date.UTC(calYear, calMonth + 1, 0)).getUTCDate();
+    const cells: Array<{ day: number | null; iso?: string }> = [];
+    for (let i = 0; i < firstWeekday; i++) cells.push({ day: null });
+    for (let d = 1; d <= totalDays; d++) {
+      const iso = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      cells.push({ day: d, iso });
+    }
+    return cells;
+  }, [calYear, calMonth]);
+
+  const calendarMonthLabel = useMemo(() => {
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "UTC",
+      month: "long",
+      year: "numeric",
+    }).format(new Date(Date.UTC(calYear, calMonth, 1)));
+  }, [calYear, calMonth]);
 
   if (!isOpen) return null;
 
@@ -146,7 +215,11 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       meatCommunity:
         hasMeatItems && meatCommunity && meatCommunity !== "__UNLISTED__"
           ? meatCommunity
-          : undefined
+          : undefined,
+      meatDeliveryDate:
+        hasMeatItems && selectedMeatDate
+          ? formatDeliveryDateFriendly(selectedMeatDate)
+          : undefined,
     };
     
     // Use frozen data if available, otherwise fallback to current state
@@ -260,8 +333,8 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
     }
 
     if (hasMeatItems) {
-      if (meatLocationsLoading) {
-        setError("Loading available Fresh Meat delivery communities. Please wait a moment.");
+      if (meatLocationsLoading || meatScheduleLoading) {
+        setError("Loading available Fresh Meat communities and delivery dates. Please wait a moment.");
         const form = document.querySelector('.custom-scrollbar');
         if (form) form.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -274,6 +347,18 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       }
       if (!meatCommunity) {
         setError("Please select an available community for Fresh Meat delivery.");
+        const form = document.querySelector('.custom-scrollbar');
+        if (form) form.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (meatDates.length === 0) {
+        setError("Our next meat delivery date will be announced soon. Stay tuned!");
+        const form = document.querySelector('.custom-scrollbar');
+        if (form) form.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (!selectedMeatDate || !activeMeatDateMap.has(selectedMeatDate)) {
+        setError("Please select an available delivery date for your Fresh Meat order.");
         const form = document.querySelector('.custom-scrollbar');
         if (form) form.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -309,6 +394,8 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
         hasMeatItems && meatCommunity && meatCommunity !== "__UNLISTED__"
           ? meatCommunity
           : undefined,
+      meat_delivery_date:
+        hasMeatItems && selectedMeatDate ? selectedMeatDate : undefined,
       items: cart.map(item => ({
         product_id: item.id,
         quantity: item.quantity,
@@ -522,6 +609,147 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                     </div>
                   )}
                 </>
+              )}
+            </div>
+          )}
+
+          {hasMeatItems && (
+            <div className="bg-[#fdf0f0] border-2 border-rose-200 rounded-2xl p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-[10px] font-black text-rose-900 uppercase tracking-widest flex items-center gap-1.5">
+                  <FontAwesomeIcon icon={faCalendarAlt} />
+                  Select Meat Delivery Date *
+                </label>
+                <span className="text-[10px] font-extrabold text-rose-700 bg-white px-2.5 py-0.5 rounded-full border border-rose-200">
+                  Sundays &amp; Special Days Only
+                </span>
+              </div>
+
+              {/* Editable Morning Delivery Tag */}
+              <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs font-black text-amber-900">
+                🌅 {meatSlotTag}
+              </div>
+
+              {meatScheduleLoading ? (
+                <div className="bg-white border border-rose-200 rounded-xl py-4 px-4 text-xs font-bold text-gray-500 text-center">
+                  Loading available delivery dates...
+                </div>
+              ) : meatDates.length === 0 ? (
+                <div className="bg-white border-2 border-rose-300 rounded-xl p-4 text-center">
+                  <p className="text-xs font-black text-rose-800">
+                    Our next meat delivery date will be announced soon. Stay tuned!
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl border border-rose-200 p-3 space-y-2.5 shadow-sm">
+                  {/* Month Navigation */}
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const dt = new Date(Date.UTC(calYear, calMonth - 1, 1));
+                        setCalYear(dt.getUTCFullYear());
+                        setCalMonth(dt.getUTCMonth());
+                      }}
+                      className="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-black flex items-center justify-center"
+                      aria-label="Previous month"
+                    >
+                      <FontAwesomeIcon icon={faChevronLeft} className="text-[10px]" />
+                    </button>
+                    <span className="text-xs font-black text-gray-900 uppercase tracking-wider">
+                      {calendarMonthLabel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const dt = new Date(Date.UTC(calYear, calMonth + 1, 1));
+                        setCalYear(dt.getUTCFullYear());
+                        setCalMonth(dt.getUTCMonth());
+                      }}
+                      className="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-black flex items-center justify-center"
+                      aria-label="Next month"
+                    >
+                      <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
+                    </button>
+                  </div>
+
+                  {/* Weekday Headings */}
+                  <div className="grid grid-cols-7 text-center text-[10px] font-black text-gray-400">
+                    <span className="text-rose-600">SUN</span>
+                    <span>MON</span>
+                    <span>TUE</span>
+                    <span>WED</span>
+                    <span>THU</span>
+                    <span>FRI</span>
+                    <span>SAT</span>
+                  </div>
+
+                  {/* 7-Column Date Grid */}
+                  <div className="grid grid-cols-7 gap-1 text-center">
+                    {calendarDays.map((cell, idx) => {
+                      if (!cell.day || !cell.iso) {
+                        return <div key={`empty-${idx}`} />;
+                      }
+                      const match = activeMeatDateMap.get(cell.iso);
+                      const isSelected = selectedMeatDate === cell.iso;
+
+                      if (match) {
+                        return (
+                          <button
+                            key={cell.iso}
+                            type="button"
+                            title={match.label || "Available"}
+                            onClick={() => {
+                              setSelectedMeatDate(cell.iso!);
+                              if (error) setError("");
+                            }}
+                            className={`h-8 rounded-lg text-xs font-black transition-all ${
+                              isSelected
+                                ? "bg-[#1D6D2C] text-white shadow-sm ring-2 ring-[#1D6D2C]/25"
+                                : "bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300"
+                            }`}
+                          >
+                            {cell.day}
+                          </button>
+                        );
+                      }
+
+                      return (
+                        <button
+                          key={cell.iso}
+                          type="button"
+                          disabled
+                          className="h-8 rounded-lg text-gray-300 text-xs font-semibold cursor-not-allowed"
+                        >
+                          {cell.day}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Legend & Selected Date Summary */}
+                  <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center gap-2.5 font-bold text-gray-500">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-rose-100 border border-rose-400 inline-block" />
+                        Available
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="w-2.5 h-2.5 rounded-full bg-gray-100 inline-block" />
+                        Unavailable
+                      </span>
+                    </div>
+                    <span className="font-black text-[#1D6D2C]">
+                      {selectedMeatDate && activeMeatDateMap.has(selectedMeatDate)
+                        ? `${formatDeliveryDateFriendly(selectedMeatDate)}${
+                            activeMeatDateMap.get(selectedMeatDate)?.label
+                              ? ` • ${activeMeatDateMap.get(selectedMeatDate)?.label}`
+                              : ""
+                          }`
+                        : "Tap a highlighted date"}
+                    </span>
+                  </div>
+                </div>
               )}
             </div>
           )}

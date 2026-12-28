@@ -28,8 +28,11 @@ export const formatOrderWhatsAppMessage = (
   const communityLine = customerData.meatCommunity
     ? `\n*Fresh Meat Community:* ${customerData.meatCommunity}`
     : '';
+  const meatDateLine = customerData.meatDeliveryDate
+    ? `\n*Meat Delivery Date:* ${customerData.meatDeliveryDate}`
+    : '';
 
-  return `${title}\n\n*Order/Sub ID:* #${orderId}\n\n*Customer Details:*\n- Name: ${customerData.name}\n- Phone: ${customerData.phone}\n- Email: ${customerData.email}${communityLine}\n\n*Delivery Address:*\n${customerData.address}\n\n*Location:* ${customerData.location || 'Not provided'}\n\n*Items:*\n${itemDetails}\n\n${paymentText}\n\nThank you for shopping with MADUR.IN!`;
+  return `${title}\n\n*Order/Sub ID:* #${orderId}\n\n*Customer Details:*\n- Name: ${customerData.name}\n- Phone: ${customerData.phone}\n- Email: ${customerData.email}${communityLine}${meatDateLine}\n\n*Delivery Address:*\n${customerData.address}\n\n*Location:* ${customerData.location || 'Not provided'}\n\n*Items:*\n${itemDetails}\n\n${paymentText}\n\nThank you for shopping with MADUR.IN!`;
 };
 
 export const sendWhatsAppNotification = (message: string) => {

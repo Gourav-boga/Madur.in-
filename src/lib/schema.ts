@@ -60,6 +60,26 @@ async function ensureMeatLocationsTable() {
   }
 }
 
+async function ensureMeatDeliveryDatesTable() {
+  try {
+    await mysql.query(`
+      CREATE TABLE IF NOT EXISTS \`meat_delivery_dates\` (
+        \`id\` INT AUTO_INCREMENT PRIMARY KEY,
+        \`delivery_date\` VARCHAR(10) NOT NULL UNIQUE,
+        \`label\` VARCHAR(150) DEFAULT NULL,
+        \`cutoff_time\` VARCHAR(10) DEFAULT NULL,
+        \`is_active\` TINYINT(1) NOT NULL DEFAULT 1,
+        \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await mysql.query(
+      "INSERT IGNORE INTO `settings` (`key`, `value`) VALUES ('meat_delivery_slot_tag', 'Morning deliveries up to 10:00 AM'), ('meat_default_cutoff_time', '13:00')"
+    );
+  } catch (err: any) {
+    console.warn('meat_delivery_dates table check skipped:', err?.message);
+  }
+}
+
 const STARTER_MEAT_CATEGORIES = [
   { id: 'meat-chicken', name: 'Chicken', image_url: '/categories/chicken.jpg', display_order: 1 },
   { id: 'meat-goat', name: 'Goat', image_url: '/categories/goat.jpg', display_order: 2 },
@@ -163,8 +183,10 @@ export async function ensureStorefrontSchema(): Promise<void> {
         ensureColumn('hero_slides', 'target_url', "VARCHAR(255) NOT NULL DEFAULT '/products'"),
         ensureColumn('hero_slides', 'cta_label', "VARCHAR(60) NOT NULL DEFAULT 'Shop Now'"),
         ensureColumn('orders', 'meat_community', 'VARCHAR(255) DEFAULT NULL'),
+        ensureColumn('orders', 'meat_delivery_date', 'VARCHAR(32) DEFAULT NULL'),
         ensureUploadedMediaTable(),
         ensureMeatLocationsTable(),
+        ensureMeatDeliveryDatesTable(),
       ]);
 
       await Promise.all([

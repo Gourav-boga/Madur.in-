@@ -14,6 +14,7 @@ import {
   faCheckCircle,
   faPauseCircle,
   faLayerGroup,
+  faCalendarAlt,
 } from "@fortawesome/free-solid-svg-icons";
 
 interface MeatLocation {
@@ -215,19 +216,28 @@ export default function AdminMeatLocationsPage() {
                 Fresh Meat Delivery Locations
               </h1>
               <p className="text-xs md:text-sm font-bold text-gray-500">
-                Manage communities shown when customers open Fresh Meat Products ({activeCount} active / {locations.length} total)
+                Manage communities shown during Fresh Meat checkout ({activeCount} active / {locations.length} total)
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowBulkModal(true)}
-            className="bg-white border border-rose-200 text-rose-700 font-black px-5 py-3 rounded-2xl shadow-sm hover:bg-rose-50 transition-all text-xs uppercase tracking-wider flex items-center justify-center gap-2 shrink-0"
-          >
-            <FontAwesomeIcon icon={faLayerGroup} />
-            Bulk Add Communities
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href="/admin/meat-dates"
+              className="bg-white border border-gray-200 text-gray-700 font-black px-4 py-3 rounded-2xl shadow-sm hover:bg-gray-50 transition-all text-xs uppercase tracking-wider flex items-center justify-center gap-2"
+            >
+              <FontAwesomeIcon icon={faCalendarAlt} />
+              Delivery Dates
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowBulkModal(true)}
+              className="bg-white border border-rose-200 text-rose-700 font-black px-5 py-3 rounded-2xl shadow-sm hover:bg-rose-50 transition-all text-xs uppercase tracking-wider flex items-center justify-center gap-2"
+            >
+              <FontAwesomeIcon icon={faLayerGroup} />
+              Bulk Add Communities
+            </button>
+          </div>
         </div>
 
         {/* Add Single Community Card */}
