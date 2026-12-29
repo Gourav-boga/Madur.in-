@@ -28,14 +28,18 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     <CartProvider>
       <SubscriptionProvider>
         <div className="animate-in fade-in duration-300">
-          <Navbar />
-          <CartToast />
-          <main className="min-h-screen pb-16 md:pb-0 pt-[116px] sm:pt-[134px] md:pt-[156px]">
+          <div className="print:hidden">
+            <Navbar />
+            <CartToast />
+          </div>
+          <main className="min-h-screen pb-16 md:pb-0 pt-[116px] sm:pt-[134px] md:pt-[156px] print:min-h-0 print:p-0">
             {children}
           </main>
-          <Footer />
-          <BottomNavigation />
-          <WhatsAppButton />
+          <div className="print:hidden">
+            <Footer />
+            <BottomNavigation />
+            <WhatsAppButton />
+          </div>
         </div>
       </SubscriptionProvider>
     </CartProvider>

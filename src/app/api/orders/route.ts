@@ -2,6 +2,15 @@ import { NextResponse } from 'next/server';
 import mysql from '@/lib/mysql';
 import { ensureStorefrontSchema } from '@/lib/schema';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+  Pragma: 'no-cache',
+  Expires: '0',
+};
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const email = searchParams.get('email');
@@ -13,7 +22,8 @@ export async function GET(request: Request) {
     const params: any[] = [];
 
     if (email) {
-      query += ' WHERE LOWER(user_email) = LOWER(?) OR LOWER(customer_email) = LOWER(?)';
+      query +=
+        " WHERE TRIM(LOWER(COALESCE(user_email, ''))) = TRIM(LOWER(?)) OR TRIM(LOWER(COALESCE(customer_email, ''))) = TRIM(LOWER(?))";
       params.push(email, email);
     }
 
@@ -36,10 +46,10 @@ export async function GET(request: Request) {
       };
     }));
 
-    return NextResponse.json(ordersWithItems);
+    return NextResponse.json(ordersWithItems, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error('Fetch orders error:', error);
-    return NextResponse.json({ error: 'Failed' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed' }, { status: 500, headers: NO_STORE_HEADERS });
   }
 }
 

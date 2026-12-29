@@ -3,6 +3,15 @@ import mysql from "@/lib/mysql";
 import { ensureStorefrontSchema } from "@/lib/schema";
 import { normalizeOrderStatus } from "@/lib/orderStatus";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+};
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
@@ -27,7 +36,10 @@ export async function GET(request: Request) {
         [id]
       );
 
-      return NextResponse.json({ ...order[0], items: Array.isArray(items) ? items : [] });
+      return NextResponse.json(
+        { ...order[0], items: Array.isArray(items) ? items : [] },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
     const orders = (await mysql.query(
@@ -35,7 +47,7 @@ export async function GET(request: Request) {
     )) as any[];
 
     if (!Array.isArray(orders) || orders.length === 0) {
-      return NextResponse.json([]);
+      return NextResponse.json([], { headers: NO_STORE_HEADERS });
     }
 
     const allItems = (await mysql.query(`
@@ -85,15 +97,16 @@ export async function GET(request: Request) {
       };
     });
 
-    return NextResponse.json(enriched);
+    return NextResponse.json(enriched, { headers: NO_STORE_HEADERS });
   } catch (error: any) {
     console.error("Fetch orders error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error.message }, { status: 500, headers: NO_STORE_HEADERS });
   }
 }
 
 export async function PATCH(request: Request) {
   try {
+    await ensureStorefrontSchema();
     const { id, status } = await request.json();
     if (!id) {
       return NextResponse.json({ error: "Order ID is required" }, { status: 400 });
@@ -103,7 +116,17 @@ export async function PATCH(request: Request) {
       normalizedStatus,
       id,
     ]);
-    return NextResponse.json({ success: true, id, status: normalizedStatus });
+    const rows = (await mysql.query(
+      "SELECT `id`, `status` FROM `orders` WHERE `id` = ? LIMIT 1",
+      [id]
+    )) as Array<{ id: number | string; status: string }>;
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+    return NextResponse.json(
+      { success: true, id: rows[0].id, status: rows[0].status || normalizedStatus },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

@@ -43,6 +43,22 @@ async function ensureUploadedMediaTable() {
   }
 }
 
+async function ensureOrdersStatusColumn() {
+  try {
+    const existing = await mysql.query("SHOW COLUMNS FROM `orders` LIKE 'status'");
+    if (Array.isArray(existing) && existing.length > 0) {
+      const colType = String(existing[0]?.Type || '').toLowerCase();
+      if (colType !== 'varchar(40)') {
+        await mysql.query(
+          "ALTER TABLE `orders` MODIFY COLUMN `status` VARCHAR(40) NOT NULL DEFAULT 'pending'"
+        );
+      }
+    }
+  } catch (err: any) {
+    console.warn('orders.status widen skipped:', err?.message);
+  }
+}
+
 async function ensureMeatLocationsTable() {
   try {
     await mysql.query(`
@@ -221,6 +237,7 @@ export async function ensureStorefrontSchema(): Promise<void> {
         ensureLongTextColumn('products', 'gallery_urls'),
         ensureLongTextColumn('products', 'video_url'),
         ensureLongTextColumn('products', 'unit'),
+        ensureOrdersStatusColumn(),
         seedStarterMeatCategoriesOnce(),
         seedStarterHeroBannersOnce(),
       ]);

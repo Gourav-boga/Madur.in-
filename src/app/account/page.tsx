@@ -113,6 +113,26 @@ function AccountContent() {
     }
   }, [isLoading, tabParam]);
 
+  const fetchOrdersList = async (email: string, signal?: AbortSignal) => {
+    const orderRes = await fetch(
+      `/api/orders?email=${encodeURIComponent(email)}&_t=${Date.now()}`,
+      {
+        signal,
+        cache: "no-store",
+        headers: { "Cache-Control": "no-cache" },
+      }
+    );
+    if (!orderRes.ok) return;
+    const orderData = await orderRes.json();
+    if (!Array.isArray(orderData)) return;
+    setOrders(orderData);
+    setSelectedOrder((prev) => {
+      if (!prev || prev.isSubscription) return prev;
+      const fresh = orderData.find((o: any) => String(o.id) === String(prev.id));
+      return fresh || prev;
+    });
+  };
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -135,14 +155,7 @@ function AccountContent() {
 
         setUser(session.user);
 
-        const orderRes = await fetch(
-          `/api/orders?email=${encodeURIComponent(session.user.email)}`,
-          { signal: controller.signal, cache: "no-store" }
-        );
-        if (orderRes.ok) {
-          const orderData = await orderRes.json();
-          if (Array.isArray(orderData)) setOrders(orderData);
-        }
+        await fetchOrdersList(session.user.email, controller.signal);
 
         const addrRes = await fetch("/api/addresses", {
           signal: controller.signal,
@@ -224,20 +237,30 @@ function AccountContent() {
     if (!user?.email) return;
     setRefreshingOrders(true);
     try {
-      const orderRes = await fetch(
-        `/api/orders?email=${encodeURIComponent(user.email)}`,
-        { cache: "no-store" }
-      );
-      if (orderRes.ok) {
-        const orderData = await orderRes.json();
-        if (Array.isArray(orderData)) setOrders(orderData);
-      }
+      await fetchOrdersList(user.email);
     } catch {
       // ignore transient errors
     } finally {
       setRefreshingOrders(false);
     }
   };
+
+  // Auto-refresh orders when user returns to this tab so Admin updates appear immediately
+  useEffect(() => {
+    if (!user?.email) return;
+    const syncNow = () => {
+      fetchOrdersList(user.email).catch(() => {});
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncNow();
+    };
+    window.addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [user?.email]);
 
   const getStatusIcon = (status: string) => {
     const meta = getOrderStatusMeta(status);
