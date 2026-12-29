@@ -44,16 +44,22 @@ export const buildWhatsAppUrl = (message: string) => {
 
 export const sendWhatsAppNotification = (
   message: string,
-  fallbackSameTab: boolean = true
+  sameTab: boolean = false
 ) => {
   const url = buildWhatsAppUrl(message);
-  if (typeof window !== "undefined") {
-    const popup = window.open(url, "_blank", "noopener,noreferrer");
-    if (
-      fallbackSameTab &&
-      (!popup || popup.closed || typeof popup.closed === "undefined")
-    ) {
-      window.location.href = url;
+  if (typeof window === "undefined") return;
+  if (sameTab) {
+    window.location.assign(url);
+    return;
+  }
+  const popup = window.open(url, "_blank");
+  if (popup) {
+    try {
+      popup.opener = null;
+    } catch {
+      // ignore cross-origin restrictions
     }
+  } else {
+    window.location.assign(url);
   }
 };

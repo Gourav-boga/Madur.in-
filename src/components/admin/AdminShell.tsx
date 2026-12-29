@@ -174,7 +174,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   return (
     <div className="min-h-screen bg-accent/30 flex flex-col lg:flex-row overflow-x-clip">
       {/* Desktop Persistent Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 sticky top-0 h-screen bg-white border-r border-gray-200/80 z-30 no-print">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 sticky top-0 h-screen bg-white border-r border-gray-200/80 z-30 no-print print:hidden">
         <div className="px-5 py-5 border-b border-gray-100 shrink-0">
           <Link href="/admin" className="block">
             <span className="text-2xl font-black tracking-tight text-[#174D32]">MADUR.IN</span>
@@ -187,7 +187,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       </aside>
 
       {/* Mobile & Tablet Sticky Top Bar */}
-      <header className="lg:hidden sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-md border-b border-gray-200 px-3 flex items-center justify-between gap-2 no-print">
+      <header className="lg:hidden sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-md border-b border-gray-200 px-3 flex items-center justify-between gap-2 no-print print:hidden">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
@@ -215,7 +215,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
       {/* Mobile Slide-Over Navigation Drawer */}
       {drawerOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex no-print" role="dialog" aria-modal="true">
+        <div className="lg:hidden fixed inset-0 z-50 flex no-print print:hidden" role="dialog" aria-modal="true">
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
@@ -248,7 +248,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Admin quick navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-gray-200 px-1 py-1.5 grid grid-cols-5 gap-0.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] no-print"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-gray-200 px-1 py-1.5 grid grid-cols-5 gap-0.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] no-print print:hidden"
       >
         <Link
           href="/admin"

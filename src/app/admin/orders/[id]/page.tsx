@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faMapMarkerAlt, faPhone, faEnvelope, faCalendarAlt, faCreditCard, faTruck, faCheckCircle, faClock, faDownload, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faMapMarkerAlt, faPhone, faEnvelope, faCalendarAlt, faCreditCard, faTruck, faCheckCircle, faClock, faDownload, faTimesCircle, faPrint } from "@fortawesome/free-solid-svg-icons";
 import { buildCustomerWhatsAppUrl, formatISTDateTime, normalizeProductImageUrl } from "@/lib/orderExports";
 import { formatDeliveryDateFriendly } from "@/lib/meatSchedule";
 import { ORDER_STATUS_OPTIONS, getOrderStatusMeta } from "@/lib/orderStatus";
+import { downloadOrderInvoicePdf, printOrderInvoice } from "@/lib/invoiceGenerator";
 
 interface OrderItem {
   id: string;
@@ -41,6 +42,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const router = useRouter();
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   useEffect(() => {
     const isAdmin = sessionStorage.getItem("isAdminAuthenticated");
@@ -122,11 +124,31 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               WhatsApp Customer
             </a>
             <button 
-              onClick={() => window.print()} 
-              className="bg-white text-gray-800 font-bold px-3 sm:px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-center"
+              type="button"
+              disabled={downloadingPdf}
+              onClick={async () => {
+                setDownloadingPdf(true);
+                try {
+                  await downloadOrderInvoicePdf(order, getOrderStatusMeta(order.status).label);
+                } catch (err) {
+                  console.error("PDF download failed:", err);
+                  alert("Could not generate PDF. Try the Print button instead.");
+                } finally {
+                  setDownloadingPdf(false);
+                }
+              }} 
+              className="bg-[#174D32] text-white font-black px-3 sm:px-4 py-2.5 rounded-xl hover:opacity-90 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-center cursor-pointer disabled:opacity-60"
             >
               <FontAwesomeIcon icon={faDownload} />
-              Download PDF
+              {downloadingPdf ? "Generating..." : "Download PDF"}
+            </button>
+            <button
+              type="button"
+              onClick={() => printOrderInvoice(order, getOrderStatusMeta(order.status).label)}
+              className="bg-white text-gray-800 font-bold px-3 sm:px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-center cursor-pointer"
+            >
+              <FontAwesomeIcon icon={faPrint} />
+              Print
             </button>
             <select
               aria-label="Update order status"
@@ -295,69 +317,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
              </div>
           </div>
         </div>
-      </div>
-
-      <style jsx global>{`
-        @media print {
-          .no-print {
-            display: none !important;
-          }
-          body {
-            background: white !important;
-            padding: 0 !important;
-          }
-          .container {
-            max-width: 100% !important;
-            width: 100% !important;
-            padding: 0 !important;
-            margin: 0 !important;
-          }
-          .grid {
-            display: block !important;
-          }
-          .lg\\:col-span-2, .space-y-8 {
-            width: 100% !important;
-          }
-          .rounded-\\[2\\.5rem\\], .rounded-2xl {
-            border-radius: 0 !important;
-            border: 1px solid #eee !important;
-            box-shadow: none !important;
-            margin-bottom: 20px !important;
-          }
-          .bg-accent\\/30 {
-            background: white !important;
-          }
-          a[href^="https://www.google.com/maps"] {
-            display: none !important;
-          }
-          /* Ensure text is black */
-          h1, h2, h3, p, span {
-            color: black !important;
-          }
-          /* Custom header for print */
-          .print-header {
-            display: block !important;
-            text-align: center;
-            margin-bottom: 40px;
-            border-bottom: 2px solid #2F6B3F;
-            padding-bottom: 20px;
-          }
-          .print-header h1 {
-            color: #2F6B3F !important;
-            font-size: 32px;
-          }
-        }
-        @media screen {
-          .print-header {
-            display: none;
-          }
-        }
-      `}</style>
-      
-      {/* Hidden header for print only */}
-      <div className="print-header hidden">
-        <h1>MADUR.IN</h1>
-        <p className="font-bold">Fresh Produce Order Invoice</p>
       </div>
     </div>
   );

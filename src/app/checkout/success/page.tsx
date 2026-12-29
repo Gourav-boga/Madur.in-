@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheckCircle, faArrowRight, faShoppingBag } from "@fortawesome/free-solid-svg-icons";
-import { buildWhatsAppUrl, sendWhatsAppNotification } from "@/lib/whatsappUtil";
+import { buildWhatsAppUrl } from "@/lib/whatsappUtil";
 
 interface SavedSuccessOrder {
   orderId: string;
@@ -27,7 +27,7 @@ function SuccessContent() {
   const searchParams = useSearchParams();
   const urlOrderId = searchParams.get("orderId") || "";
   const [savedOrder, setSavedOrder] = useState<SavedSuccessOrder | null>(null);
-  const [autoSent, setAutoSent] = useState(false);
+  const [alreadyRedirected, setAlreadyRedirected] = useState(false);
 
   useEffect(() => {
     try {
@@ -42,23 +42,27 @@ function SuccessContent() {
   }, []);
 
   useEffect(() => {
-    if (!savedOrder?.whatsappMessage || autoSent) return;
-    const sentKey = `madur_wa_sent_${savedOrder.orderId || urlOrderId}`;
+    if (!savedOrder?.whatsappMessage) return;
+    const orderKeyId = savedOrder.orderId || urlOrderId || "latest";
+    const sentKey = `madur_wa_sent_${orderKeyId}`;
     try {
       if (sessionStorage.getItem(sentKey) === "1") {
-        setAutoSent(true);
+        setAlreadyRedirected(true);
         return;
       }
-      sessionStorage.setItem(sentKey, "1");
     } catch {
       // ignore storage errors
     }
-    setAutoSent(true);
-    const timer = setTimeout(() => {
-      sendWhatsAppNotification(savedOrder.whatsappMessage, true);
-    }, 800);
-    return () => clearTimeout(timer);
-  }, [savedOrder, autoSent, urlOrderId]);
+    const timer = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem(sentKey, "1");
+      } catch {
+        // ignore storage errors
+      }
+      window.location.assign(buildWhatsAppUrl(savedOrder.whatsappMessage));
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [savedOrder, urlOrderId]);
 
   const orderId = savedOrder?.orderId || urlOrderId;
 
@@ -109,7 +113,9 @@ function SuccessContent() {
           {savedOrder?.whatsappMessage && (
             <>
               <p className="text-[11px] font-bold text-[#174D32]">
-                Redirecting you to WhatsApp to confirm your order...
+                {alreadyRedirected
+                  ? "Tap below if WhatsApp didn't open automatically:"
+                  : "Redirecting you to WhatsApp to confirm your order..."}
               </p>
               <a
                 href={buildWhatsAppUrl(savedOrder.whatsappMessage)}
