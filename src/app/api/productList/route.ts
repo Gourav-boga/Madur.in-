@@ -1,7 +1,14 @@
 import { NextResponse } from 'next/server';
 import mysql from '@/lib/mysql';
 import { ensureStorefrontSchema } from '@/lib/schema';
+import { parseUnitPrices } from '@/lib/productUnits';
+
 import { products as staticProducts } from '@/lib/data';
+
+function serializeUnitPrices(val: unknown): string | null {
+  const cleaned = parseUnitPrices(val);
+  return Object.keys(cleaned).length > 0 ? JSON.stringify(cleaned) : null;
+}
 
 function normalizeSectionTag(val?: string | null): 'farm_new' | 'meat_new' | 'running' {
   if (val === 'farm_new' || val === 'meat_new' || val === 'running') return val;
@@ -94,6 +101,7 @@ export async function GET(request: Request) {
       ...p,
       is_out_of_stock: !p.is_available,
       gallery_urls: parseGalleryUrls(p.gallery_urls),
+      unit_prices: parseUnitPrices(p.unit_prices),
     }));
 
     return NextResponse.json(mapped);
@@ -118,6 +126,7 @@ export async function POST(request: Request) {
       image_url: data.image_url,
       description: data.description,
       unit: data.unit,
+      unit_prices: serializeUnitPrices(data.unit_prices),
       is_available: !data.is_out_of_stock,
       is_popular: data.is_popular ? 1 : 0,
       section_tag: normalizeSectionTag(data.section_tag),
@@ -150,6 +159,7 @@ export async function PATCH(request: Request) {
         image_url: updateData.image_url,
         description: updateData.description,
         unit: updateData.unit,
+        unit_prices: serializeUnitPrices(updateData.unit_prices),
         is_available: !updateData.is_out_of_stock,
         is_popular: updateData.is_popular ? 1 : 0,
         section_tag: normalizeSectionTag(updateData.section_tag),

@@ -24,6 +24,9 @@ export async function placeOrderAction(orderData: {
   location_link?: string;
   meat_community?: string;
   meat_delivery_date?: string;
+  block?: string;
+  flat_number?: string;
+  packing_note?: string;
   delivery_charge: number;
   items: {
     product_id: string;
@@ -127,6 +130,9 @@ export async function placeOrderAction(orderData: {
     if (orderData.meat_delivery_date) {
       meatMetaParts.push(`Meat Delivery Date: ${formatDeliveryDateFriendly(orderData.meat_delivery_date)}`);
     }
+    if (orderData.block) meatMetaParts.push(`Block: ${orderData.block}`);
+    if (orderData.flat_number) meatMetaParts.push(`Flat/House: ${orderData.flat_number}`);
+    if (orderData.packing_note) meatMetaParts.push(`Note: ${orderData.packing_note}`);
 
     const formattedShippingAddress =
       meatMetaParts.length > 0

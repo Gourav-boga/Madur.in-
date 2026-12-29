@@ -73,7 +73,7 @@ async function ensureMeatDeliveryDatesTable() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
     await mysql.query(
-      "INSERT IGNORE INTO `settings` (`key`, `value`) VALUES ('meat_delivery_slot_tag', 'Morning deliveries up to 10:00 AM'), ('meat_default_cutoff_time', '13:00'), ('meat_enable_all_sundays', '0')"
+      "INSERT IGNORE INTO `settings` (`key`, `value`) VALUES ('meat_delivery_slot_tag', 'Morning deliveries up to 10:00 AM'), ('meat_default_cutoff_time', '13:00'), ('meat_enable_all_sundays', '0'), ('meat_unlisted_community_msg', 'Your community isn\\'t listed? No worries! 😊 Ping us on WhatsApp. We\\'ll help you with your order.')"
     );
   } catch (err: any) {
     console.warn('meat_delivery_dates table check skipped:', err?.message);
@@ -180,6 +180,7 @@ export async function ensureStorefrontSchema(): Promise<void> {
         ensureColumn('products', 'badge_text', 'VARCHAR(60) DEFAULT NULL'),
         ensureColumn('products', 'gallery_urls', 'LONGTEXT DEFAULT NULL'),
         ensureColumn('products', 'video_url', 'LONGTEXT DEFAULT NULL'),
+        ensureColumn('products', 'unit_prices', 'LONGTEXT DEFAULT NULL'),
         ensureColumn('hero_slides', 'target_url', "VARCHAR(255) NOT NULL DEFAULT '/products'"),
         ensureColumn('hero_slides', 'cta_label', "VARCHAR(60) NOT NULL DEFAULT 'Shop Now'"),
         ensureColumn('orders', 'meat_community', 'VARCHAR(255) DEFAULT NULL'),
@@ -193,6 +194,7 @@ export async function ensureStorefrontSchema(): Promise<void> {
         ensureLongTextColumn('products', 'image_url'),
         ensureLongTextColumn('products', 'gallery_urls'),
         ensureLongTextColumn('products', 'video_url'),
+        ensureLongTextColumn('products', 'unit'),
         seedStarterMeatCategoriesOnce(),
         seedStarterHeroBannersOnce(),
       ]);

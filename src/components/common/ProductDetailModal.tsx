@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTimes, faShoppingCart, faInfoCircle, faPlay } from "@fortawesome/free-solid-svg-icons";
+import { computeUnitPrice, parseAvailableUnits, parseUnitPrices } from "@/lib/productUnits";
 
 interface ProductDetailModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ interface ProductDetailModalProps {
     price: number;
     original_price?: number;
     unit: string;
+    unit_prices?: Record<string, number> | string | null;
     image: string;
     gallery_urls?: string[];
     video_url?: string;
@@ -49,13 +51,21 @@ export default function ProductDetailModal({ isOpen, onClose, product, onAddToCa
   const [brokenImages, setBrokenImages] = useState<Record<number, boolean>>({});
   const [videoFailed, setVideoFailed] = useState(false);
 
+  const units = useMemo(() => parseAvailableUnits(product?.unit), [product?.unit]);
+  const unitPrices = useMemo(() => parseUnitPrices(product?.unit_prices), [product?.unit_prices]);
+  const [selectedUnit, setSelectedUnit] = useState<string>(units[0] || "1 unit");
+
   useEffect(() => {
     setSelectedIndex(0);
     setBrokenImages({});
     setVideoFailed(false);
-  }, [product?.id, isOpen]);
+    setSelectedUnit(units[0] || "1 unit");
+  }, [product?.id, isOpen, units]);
 
   if (!product) return null;
+
+  const activeUnit = units.includes(selectedUnit) ? selectedUnit : units[0] || "1 unit";
+  const displayPrice = computeUnitPrice(product.price, units, activeUnit, unitPrices);
 
   const activeMedia = mediaItems[selectedIndex] || { type: "image", src: product.image };
 
@@ -172,17 +182,26 @@ export default function ProductDetailModal({ isOpen, onClose, product, onAddToCa
                   <h2 className="text-3xl font-black text-gray-800 leading-tight">
                     {product.name}
                   </h2>
-                  <p className="text-gray-400 font-bold text-sm mt-1">
-                    {(product.unit || "")
-                      .split(",")
-                      .map((u) => u.trim())
-                      .filter((u) => u && !u.toLowerCase().includes("1000grms"))
-                      .join(", ")}
-                  </p>
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {units.map((u) => (
+                      <button
+                        key={u}
+                        type="button"
+                        onClick={() => setSelectedUnit(u)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all ${
+                          activeUnit === u
+                            ? "border-secondary bg-emerald-50 text-secondary"
+                            : "border-gray-100 bg-gray-50 text-gray-600 hover:border-gray-200"
+                        }`}
+                      >
+                        {u}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-3 mb-8">
-                  <span className="text-4xl font-black text-primary">₹{Math.floor(product.price)}</span>
+                  <span className="text-4xl font-black text-primary">₹{Math.floor(displayPrice)}</span>
                   {product.original_price && product.original_price > product.price && (
                     <div className="flex flex-col">
                       <span className="text-lg text-gray-300 line-through font-bold">₹{Math.floor(product.original_price)}</span>
@@ -217,7 +236,7 @@ export default function ProductDetailModal({ isOpen, onClose, product, onAddToCa
                   <button
                     onClick={() => {
                       onClose();
-                      onAddToCart(1, product.unit, product.price);
+                      onAddToCart(1, activeUnit, displayPrice);
                     }}
                     className="flex-1 bg-secondary text-white font-black py-5 rounded-2xl shadow-xl hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-3 text-xs uppercase tracking-widest"
                   >

@@ -18,6 +18,7 @@ import {
   faLeaf,
   faDrumstickBite,
 } from "@fortawesome/free-solid-svg-icons";
+import { computeUnitPrice, parseAvailableUnits, parseUnitPrices } from "@/lib/productUnits";
 
 interface Product {
   id: string;
@@ -27,6 +28,7 @@ interface Product {
   section_tag?: "farm_new" | "meat_new" | "running";
   badge_text?: string | null;
   unit: string;
+  unit_prices?: Record<string, number> | string | null;
   price: number;
   original_price?: number;
   image_url: string;
@@ -46,10 +48,8 @@ interface Category {
 
 const AVAILABLE_UNITS = [
   "1 kg",
+  "750 g",
   "500 g",
-  "250 g",
-  "500 grms",
-  "250 grms",
   "1 litre",
   "500 ml",
   "250 ml",
@@ -75,6 +75,7 @@ export default function AdminProductsPage() {
     section_tag: "farm_new" as "farm_new" | "meat_new" | "running",
     badge_text: "Farm Fresh",
     unit: "1 kg",
+    unit_prices: {} as Record<string, number>,
     price: 0,
     original_price: 0,
     image_url: "",
@@ -84,6 +85,7 @@ export default function AdminProductsPage() {
     is_out_of_stock: false,
     is_popular: false,
   });
+  const [customUnitInput, setCustomUnitInput] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
@@ -109,6 +111,7 @@ export default function AdminProductsPage() {
         categories: { name: p.category_name },
         is_out_of_stock: !p.is_available,
         gallery_urls: Array.isArray(p.gallery_urls) ? p.gallery_urls : [],
+        unit_prices: parseUnitPrices(p.unit_prices),
       }));
       setProducts(mappedProducts);
     } catch (err) {
@@ -238,6 +241,7 @@ export default function AdminProductsPage() {
     try {
       const payload = {
         ...formData,
+        unit_prices: formData.unit_prices,
         gallery_urls: cleanedGallery,
         id: editingProduct?.id,
       };
@@ -296,6 +300,7 @@ export default function AdminProductsPage() {
           product.section_tag || (product.vertical === "meat" ? "meat_new" : "running"),
         badge_text: product.badge_text || "",
         unit: sanitizedUnit,
+        unit_prices: parseUnitPrices(product.unit_prices),
         price: product.price,
         original_price: product.original_price || 0,
         image_url: product.image_url || "",
@@ -305,6 +310,7 @@ export default function AdminProductsPage() {
         is_out_of_stock: product.is_out_of_stock || false,
         is_popular: product.is_popular || false,
       });
+      setCustomUnitInput("");
     } else {
       setEditingProduct(null);
       const defaultSection = sectionFilter === "all" ? "farm_new" : sectionFilter;
@@ -316,7 +322,8 @@ export default function AdminProductsPage() {
         category_id: matchingCats[0]?.id || categories[0]?.id || "",
         section_tag: defaultSection,
         badge_text: defaultSection === "meat_new" ? "Fresh & Tender" : defaultSection === "farm_new" ? "Farm Fresh" : "",
-        unit: defaultSection === "meat_new" ? "500 g, 1 kg" : "1 litre",
+        unit: defaultSection === "meat_new" ? "1 kg, 500 g" : "1 litre",
+        unit_prices: {},
         price: 0,
         original_price: 0,
         image_url: "",
@@ -326,6 +333,7 @@ export default function AdminProductsPage() {
         is_out_of_stock: false,
         is_popular: false,
       });
+      setCustomUnitInput("");
     }
     setIsModalOpen(true);
   };
@@ -652,26 +660,31 @@ export default function AdminProductsPage() {
                   </div>
                 </div>
 
-                {/* Units */}
+                {/* Units & Custom Weight / Price Ratios */}
                 <div className="space-y-3">
                   <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                    Available Quantities / Units (Tick all that apply)
+                    Available Weights / Units (Customer sees strictly what you select here)
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
                     {AVAILABLE_UNITS.map((unit) => {
-                      const isChecked = formData.unit.split(",").map((u) => u.trim()).includes(unit);
+                      const currentUnits = parseAvailableUnits(formData.unit === "" ? "" : formData.unit).filter((u) => formData.unit.trim() !== "");
+                      const isChecked = currentUnits.includes(unit);
                       return (
                         <div
                           key={unit}
                           onClick={() => {
-                            const currentUnits = formData.unit
-                              ? formData.unit.split(",").map((u) => u.trim()).filter(Boolean)
-                              : [];
-                            const newUnits = isChecked
+                            const updated = isChecked
                               ? currentUnits.filter((u) => u !== unit)
                               : [...currentUnits, unit];
-                            newUnits.sort((a, b) => AVAILABLE_UNITS.indexOf(a) - AVAILABLE_UNITS.indexOf(b));
-                            setFormData({ ...formData, unit: newUnits.join(", ") });
+                            updated.sort((a, b) => {
+                              const ia = AVAILABLE_UNITS.indexOf(a);
+                              const ib = AVAILABLE_UNITS.indexOf(b);
+                              if (ia === -1 && ib === -1) return 0;
+                              if (ia === -1) return 1;
+                              if (ib === -1) return -1;
+                              return ia - ib;
+                            });
+                            setFormData({ ...formData, unit: updated.join(", ") });
                           }}
                           className={`flex items-center gap-2.5 p-2.5 rounded-xl border-2 cursor-pointer transition-all ${
                             isChecked
@@ -687,6 +700,108 @@ export default function AdminProductsPage() {
                       );
                     })}
                   </div>
+
+                  {/* Manual Custom Weight Input */}
+                  <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                    <input
+                      type="text"
+                      placeholder="Custom weight/pack (e.g. 200 g, 1.5 kg, 2 kg, 1 pack)"
+                      className="flex-1 bg-accent/40 border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-bold outline-none focus:border-secondary"
+                      value={customUnitInput}
+                      onChange={(e) => setCustomUnitInput(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const additions = customUnitInput
+                          .split(",")
+                          .map((u) => u.trim())
+                          .filter(Boolean);
+                        if (additions.length === 0) return;
+                        const existing = formData.unit
+                          ? formData.unit.split(",").map((u) => u.trim()).filter(Boolean)
+                          : [];
+                        const merged = Array.from(new Set([...existing, ...additions]));
+                        setFormData({ ...formData, unit: merged.join(", ") });
+                        setCustomUnitInput("");
+                      }}
+                      className="bg-secondary text-white font-black px-4 py-2.5 rounded-xl text-xs uppercase tracking-wider shrink-0 hover:opacity-90"
+                    >
+                      + Add Custom Weight
+                    </button>
+                  </div>
+
+                  {/* Selected Units + Optional Custom Price Override per Weight */}
+                  {formData.unit.trim() && (
+                    <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-secondary">
+                          Selected Units &amp; Optional Custom Price Ratio
+                        </span>
+                        <span className="text-[10px] font-bold text-gray-500">
+                          Leave ₹ blank to auto-calculate proportionally from DP Price
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {formData.unit
+                          .split(",")
+                          .map((u) => u.trim())
+                          .filter(Boolean)
+                          .map((u, idx, arr) => {
+                            const autoPrice = computeUnitPrice(formData.price || 0, arr, u, null);
+                            const customPriceVal = formData.unit_prices?.[u];
+                            return (
+                              <div
+                                key={u}
+                                className="bg-white border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between gap-2"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const remaining = arr.filter((item) => item !== u);
+                                      const nextPrices = { ...(formData.unit_prices || {}) };
+                                      delete nextPrices[u];
+                                      setFormData({
+                                        ...formData,
+                                        unit: remaining.join(", "),
+                                        unit_prices: nextPrices,
+                                      });
+                                    }}
+                                    className="w-5 h-5 rounded-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white text-[10px] font-black flex items-center justify-center shrink-0"
+                                    title={`Remove ${u}`}
+                                  >
+                                    ×
+                                  </button>
+                                  <span className="text-xs font-black text-gray-800 truncate">{u}</span>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <span className="text-[10px] font-bold text-gray-400">₹</span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    placeholder={String(autoPrice)}
+                                    value={customPriceVal || ""}
+                                    onChange={(e) => {
+                                      const val = parseFloat(e.target.value);
+                                      const nextPrices = { ...(formData.unit_prices || {}) };
+                                      if (!e.target.value || isNaN(val) || val <= 0) {
+                                        delete nextPrices[u];
+                                      } else {
+                                        nextPrices[u] = val;
+                                      }
+                                      setFormData({ ...formData, unit_prices: nextPrices });
+                                    }}
+                                    className="w-20 bg-accent/40 border border-gray-200 rounded-lg px-2 py-1 text-xs font-black text-right outline-none focus:border-secondary"
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

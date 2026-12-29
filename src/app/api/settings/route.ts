@@ -14,7 +14,10 @@ export async function GET() {
       subscription_fee: settings.subscription_fee || "599",
       contact_email: settings.contact_email || "support@madur.in",
       contact_phone: settings.contact_phone || "+91 9345678910",
-      delivery_charge: settings.delivery_charge || "0"
+      delivery_charge: settings.delivery_charge || "0",
+      meat_unlisted_community_msg:
+        settings.meat_unlisted_community_msg ||
+        "Your community isn't listed? No worries! 😊 Ping us on WhatsApp. We'll help you with your order.",
     });
   } catch (error) {
     return NextResponse.json({ error: 'Failed' }, { status: 500 });

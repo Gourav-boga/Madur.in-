@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMinus, faPlus, faTimes, faCheckCircle, faBox } from "@fortawesome/free-solid-svg-icons";
+import { computeUnitPrice, parseAvailableUnits, parseUnitPrices } from "@/lib/productUnits";
 
 interface Product {
   id: string;
@@ -12,6 +13,7 @@ interface Product {
   price: number;
   image: string;
   unit: string;
+  unit_prices?: Record<string, number> | string | null;
   category: string;
   image_url?: string;
 }
@@ -33,73 +35,28 @@ export default function QuantityModal({ isOpen, onClose, onConfirm, product }: Q
   };
 
   const [quantity, setQuantity] = useState(1);
-  const currentUnit = product.unit || "1 unit";
-  
-  // Helper to parse unit string (e.g. "1kg" -> { value: 1000, unit: "g" })
-  const parseUnit = (unitStr: string) => {
-    const match = unitStr.toLowerCase().match(/(\d+)\s*(g|kg|ml|l|unit|grms|litre)/);
-    if (!match) return { value: 1, unit: "unit" };
-    let value = parseInt(match[1]);
-    let unit = match[2];
-    
-    if (unit === "kg") {
-      value *= 1000;
-      unit = "g";
-    } else if (unit === "l" || unit === "litre") {
-      value *= 1000;
-      unit = "ml";
-    } else if (unit === "grms") {
-      unit = "g";
-    }
-    
-    return { value, unit };
-  };
 
-  const baseUnitInfo = parseUnit(currentUnit);
-  // Derive available units based on what's stored in the product record
-  const getAvailableUnits = () => {
-    // If the unit field contains multiple units (comma separated), use those
-    if (product.unit && product.unit.includes(',')) {
-      return product.unit.split(',')
-        .map(u => u.trim())
-        .filter(u => !u.toLowerCase().includes('1000grms'));
-    }
-    
-    // Fallback to the intelligent derivation if only one unit is selected
-    if (baseUnitInfo.unit === "g") {
-      // If "1 kg" is the only unit, show the standard set
-      if (currentUnit.toLowerCase().includes("1 kg") || currentUnit.toLowerCase().includes("1kg")) {
-        return ["100 grms", "250 grms", "500 grms", "1 kg"];
-      }
-      return [currentUnit];
-    } else if (baseUnitInfo.unit === "ml") {
-      // If "1 litre" is the only unit, show the standard set
-      if (currentUnit.toLowerCase().includes("1 litre") || currentUnit.toLowerCase().includes("1 l")) {
-        return ["250 ml", "500 ml", "1 litre"];
-      }
-      return [currentUnit];
-    }
-    return [currentUnit];
-  };
+  // Strictly display ONLY the exact units saved by Admin (never inject unchosen weights)
+  const units = useMemo(() => parseAvailableUnits(product.unit), [product.unit]);
+  const unitPrices = useMemo(() => parseUnitPrices(product.unit_prices), [product.unit_prices]);
 
-  const units = getAvailableUnits();
-  const [selectedUnit, setSelectedUnit] = useState(units[0] || currentUnit);
-  
-  // Calculate price for selected unit
-  const calculatePrice = (unitStr: string) => {
-    const selectedInfo = parseUnit(unitStr);
-    if (baseUnitInfo.value === 0) return product.price;
-    const pricePerBase = product.price / baseUnitInfo.value;
-    return Math.round(pricePerBase * selectedInfo.value);
-  };
+  const [selectedUnit, setSelectedUnit] = useState<string>(units[0] || "1 unit");
 
-  const currentTotalPrice = calculatePrice(selectedUnit);
-  
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedUnit(units[0] || "1 unit");
+      setQuantity(1);
+    }
+  }, [isOpen, product.id, units]);
+
+  const activeUnit = units.includes(selectedUnit) ? selectedUnit : units[0] || "1 unit";
+  const currentTotalPrice = computeUnitPrice(product.price, units, activeUnit, unitPrices);
+
   const handleIncrement = () => setQuantity((prev) => prev + 1);
   const handleDecrement = () => setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
 
   const handleConfirm = () => {
-    onConfirm(quantity, selectedUnit, currentTotalPrice);
+    onConfirm(quantity, activeUnit, currentTotalPrice);
     onClose();
   };
 
@@ -169,22 +126,29 @@ export default function QuantityModal({ isOpen, onClose, onConfirm, product }: Q
                 {/* Unit Selection */}
                 <div>
                   <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4 block">
-                    Choose Unit
+                    Choose Weight / Pack
                   </label>
                   <div className="flex flex-wrap gap-2 md:gap-3">
-                    {units.map((u) => (
-                      <button
-                        key={u}
-                        onClick={() => setSelectedUnit(u)}
-                        className={`px-4 py-2 md:px-5 md:py-2.5 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold transition-all border-2 ${
-                          selectedUnit === u
-                            ? "bg-primary border-primary text-black shadow-lg shadow-primary/20"
-                            : "bg-gray-50 border-gray-100 text-gray-500 hover:border-primary/30 hover:bg-primary/5"
-                        }`}
-                      >
-                        {u}
-                      </button>
-                    ))}
+                    {units.map((u) => {
+                      const unitPrice = computeUnitPrice(product.price, units, u, unitPrices);
+                      return (
+                        <button
+                          key={u}
+                          type="button"
+                          onClick={() => setSelectedUnit(u)}
+                          className={`px-4 py-2 md:px-5 md:py-2.5 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold transition-all border-2 ${
+                            activeUnit === u
+                              ? "bg-primary border-primary text-black shadow-lg shadow-primary/20"
+                              : "bg-gray-50 border-gray-100 text-gray-600 hover:border-primary/30 hover:bg-primary/5"
+                          }`}
+                        >
+                          <span>{u}</span>
+                          {units.length > 1 && (
+                            <span className="ml-1.5 opacity-75">· ₹{unitPrice}</span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -195,6 +159,7 @@ export default function QuantityModal({ isOpen, onClose, onConfirm, product }: Q
                   </label>
                   <div className="flex items-center justify-center gap-8">
                     <button
+                      type="button"
                       onClick={handleDecrement}
                       className="w-14 h-14 rounded-2xl bg-gray-100 text-gray-800 flex items-center justify-center text-xl hover:bg-gray-200 transition-all active:scale-90"
                     >
@@ -204,6 +169,7 @@ export default function QuantityModal({ isOpen, onClose, onConfirm, product }: Q
                       {quantity}
                     </span>
                     <button
+                      type="button"
                       onClick={handleIncrement}
                       className="w-14 h-14 rounded-2xl bg-black text-white flex items-center justify-center text-xl hover:bg-gray-800 transition-all active:scale-90"
                     >
@@ -216,17 +182,18 @@ export default function QuantityModal({ isOpen, onClose, onConfirm, product }: Q
                 <div className="flex items-center gap-2 mb-4 justify-center bg-gray-50 py-3 rounded-xl border border-dashed border-gray-100">
                   <div className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></div>
                   <p className="text-[9px] font-black text-secondary uppercase tracking-[0.15em]">
-                    Guaranteed 24 Hours Delivery
+                    Farm Fresh Quality Guaranteed
                   </p>
                 </div>
 
                 {/* Action Button */}
                 <button
+                  type="button"
                   onClick={handleConfirm}
                   className="w-full bg-primary hover:bg-primary/90 text-black font-black py-4 md:py-4.5 rounded-xl md:rounded-2xl flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-xl shadow-primary/20 text-[10px] md:text-xs uppercase tracking-widest mt-2 md:mt-4"
                 >
                   <FontAwesomeIcon icon={faCheckCircle} />
-                  Confirm Add to Cart
+                  Confirm Add to Cart · ₹{Math.floor(currentTotalPrice * quantity)}
                 </button>
               </div>
             </motion.div>

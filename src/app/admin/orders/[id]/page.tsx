@@ -3,8 +3,11 @@
 import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faMapMarkerAlt, faPhone, faEnvelope, faCalendarAlt, faCreditCard, faTruck, faCheckCircle, faClock, faDownload } from "@fortawesome/free-solid-svg-icons";
+import { buildCustomerWhatsAppUrl, formatISTDateTime, normalizeProductImageUrl } from "@/lib/orderExports";
+import { formatDeliveryDateFriendly } from "@/lib/meatSchedule";
 
 interface OrderItem {
   id: string;
@@ -12,6 +15,7 @@ interface OrderItem {
   unit: string;
   quantity: number;
   price: number;
+  image_url?: string | null;
 }
 
 interface Order {
@@ -21,6 +25,8 @@ interface Order {
   customer_phone: string;
   shipping_address: string;
   location_link?: string;
+  meat_community?: string | null;
+  meat_delivery_date?: string | null;
   total_amount: number;
   delivery_charge: number;
   payment_method: string;
@@ -47,13 +53,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   async function fetchOrderDetails() {
     setIsLoading(true);
     try {
-      // First fetch the order
-      const res = await fetch(`/api/admin/orders?id=${resolvedParams.id}`);
+      const res = await fetch(`/api/admin/orders?id=${resolvedParams.id}`, { cache: "no-store" });
       const data = await res.json();
-      
-      // If it's the specific order, we might need a separate endpoint for detail or just filter
-      // For now assuming the API returns the specific order if ID is provided
-      setOrder(data);
+      if (!res.ok || data?.error) {
+        setOrder(null);
+      } else {
+        setOrder(data);
+      }
     } catch (err) {
       console.error("Error fetching order details:", err);
     } finally {
@@ -105,7 +111,15 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             </div>
           </div>
           
-          <div className="flex gap-2 no-print">
+          <div className="flex flex-wrap gap-2 no-print">
+            <a
+              href={buildCustomerWhatsAppUrl(order)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-[#25D366] text-white font-black px-4 py-2 rounded-xl hover:opacity-90 flex items-center gap-2 text-xs uppercase tracking-widest"
+            >
+              WhatsApp Customer
+            </a>
             <button 
               onClick={() => window.print()} 
               className="bg-white text-gray-800 font-bold px-4 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 flex items-center gap-2 text-xs uppercase tracking-widest"
@@ -128,15 +142,25 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                </h3>
                
                <div className="space-y-4">
-                 {(order.items || []).map((item, i) => (
-                   <div key={i} className="flex justify-between items-center py-4 border-b last:border-none">
-                     <div>
-                       <p className="font-black text-sm uppercase tracking-tight">{item.name}</p>
-                       <p className="text-[10px] text-gray-400 font-bold uppercase">{item.quantity} x {item.unit}</p>
+                 {(order.items || []).map((item, i) => {
+                   const thumb = normalizeProductImageUrl(item.image_url);
+                   return (
+                     <div key={i} className="flex justify-between items-center py-4 border-b last:border-none gap-4">
+                       <div className="flex items-center gap-3 min-w-0">
+                         {thumb && (
+                           <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 shrink-0">
+                             <Image src={thumb} alt={item.name} fill className="object-cover" unoptimized />
+                           </div>
+                         )}
+                         <div className="min-w-0">
+                           <p className="font-black text-sm uppercase tracking-tight truncate">{item.name}</p>
+                           <p className="text-[10px] text-gray-400 font-bold uppercase">{item.quantity} x {item.unit}</p>
+                         </div>
+                       </div>
+                       <span className="font-black text-secondary shrink-0">₹{Math.floor(item.price * item.quantity)}</span>
                      </div>
-                     <span className="font-black text-secondary">₹{Math.floor(item.price * item.quantity)}</span>
-                   </div>
-                 ))}
+                   );
+                 })}
                </div>
 
                <div className="mt-8 pt-6 border-t border-dashed border-gray-200 space-y-3">
@@ -155,8 +179,22 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                </div>
             </div>
 
-            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-gray-100">
-               <h3 className="text-lg font-black mb-6">Delivery Address</h3>
+            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-gray-100 space-y-4">
+               <h3 className="text-lg font-black">Delivery Address &amp; Schedule</h3>
+               {(order.meat_community || order.meat_delivery_date) && (
+                 <div className="flex flex-wrap gap-2">
+                   {order.meat_community && (
+                     <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-black text-[#174D32]">
+                       Community: {order.meat_community}
+                     </span>
+                   )}
+                   {order.meat_delivery_date && (
+                     <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-black text-amber-800">
+                       Delivery Date: {formatDeliveryDateFriendly(order.meat_delivery_date)}
+                     </span>
+                   )}
+                 </div>
+               )}
                <p className="bg-accent/30 p-6 rounded-2xl font-bold text-gray-700 leading-relaxed border border-gray-50">
                  {order.shipping_address}
                </p>
@@ -197,8 +235,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                         <FontAwesomeIcon icon={faCalendarAlt} />
                       </div>
                       <div>
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Order Date</p>
-                        <p className="font-bold">{new Date(order.created_at).toLocaleDateString()}</p>
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Order Date (IST)</p>
+                        <p className="font-bold text-sm">{formatISTDateTime(order.created_at)}</p>
                       </div>
                    </div>
                 </div>

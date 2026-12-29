@@ -23,6 +23,7 @@ export interface Product {
   original_price?: number;
   image: string;
   image_url?: string;
+  unit_prices?: Record<string, number> | string | null;
   gallery_urls?: string[];
   video_url?: string | null;
   description: string;
@@ -252,6 +253,7 @@ export default function ProductCard({ product }: { product: Product }) {
               image: displayImage,
               gallery_urls: gallery,
               video_url: product.video_url || undefined,
+              unit_prices: product.unit_prices,
               category: displayCategory,
             }}
           />

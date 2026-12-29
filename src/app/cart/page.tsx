@@ -7,11 +7,9 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faMinus, faTrash, faArrowLeft, faShoppingBag } from "@fortawesome/free-solid-svg-icons";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import CheckoutModal from "@/components/checkout/CheckoutModal";
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, cartTotal } = useCart();
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [deliveryCharge, setDeliveryCharge] = useState(0);
   const router = useRouter();
 
@@ -36,17 +34,17 @@ export default function CartPage() {
       const res = await fetch("/api/auth/session", { cache: "no-store" });
       const session = await res.json();
       if (!session || !session.user) {
-        router.push("/login?redirect=/cart");
+        router.push("/login?redirect=/checkout");
         return;
       }
-      setIsCheckoutOpen(true);
+      router.push("/checkout");
     } catch (err) {
       console.error("Cart checkout auth check failed:", err);
-      router.push("/login?redirect=/cart");
+      router.push("/login?redirect=/checkout");
     }
   };
 
-  if (cart.length === 0 && !isCheckoutOpen) {
+  if (cart.length === 0) {
     return (
       <div className="container min-h-[60vh] pt-8 md:pt-16 pb-24 flex flex-col items-center justify-center text-center px-4">
         <div className="w-24 h-24 rounded-full bg-accent/50 flex items-center justify-center text-5xl mb-5">🛒</div>
@@ -222,11 +220,6 @@ export default function CartPage() {
           </div>
         </div>
       </div>
-
-      <CheckoutModal
-        isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-      />
     </div>
   );
 }

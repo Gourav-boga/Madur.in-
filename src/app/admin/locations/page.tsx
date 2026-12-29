@@ -15,7 +15,12 @@ import {
   faPauseCircle,
   faLayerGroup,
   faCalendarAlt,
+  faSave,
+  faCommentDots,
 } from "@fortawesome/free-solid-svg-icons";
+
+const DEFAULT_UNLISTED_MSG =
+  "Your community isn't listed? No worries! 😊 Ping us on WhatsApp. We'll help you with your order.";
 
 interface MeatLocation {
   id: number;
@@ -41,6 +46,10 @@ export default function AdminMeatLocationsPage() {
   const [bulkText, setBulkText] = useState("");
   const [bulkArea, setBulkArea] = useState("");
 
+  // Unlisted community custom message
+  const [unlistedMessage, setUnlistedMessage] = useState(DEFAULT_UNLISTED_MSG);
+  const [msgSaved, setMsgSaved] = useState(false);
+
   // Edit modal state
   const [editingLocation, setEditingLocation] = useState<MeatLocation | null>(null);
   const [editName, setEditName] = useState("");
@@ -49,7 +58,37 @@ export default function AdminMeatLocationsPage() {
 
   useEffect(() => {
     fetchLocations();
+    fetch("/api/settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((data: Record<string, any>) => {
+        if (data?.meat_unlisted_community_msg) {
+          setUnlistedMessage(data.meat_unlisted_community_msg);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const handleSaveUnlistedMsg = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    setMsgSaved(false);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          meat_unlisted_community_msg: unlistedMessage.trim() || DEFAULT_UNLISTED_MSG,
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to save message");
+      setMsgSaved(true);
+      setTimeout(() => setMsgSaved(false), 3000);
+    } catch (err: any) {
+      alert(err.message || "Error saving message");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   async function fetchLocations() {
     setIsLoading(true);
@@ -239,6 +278,48 @@ export default function AdminMeatLocationsPage() {
             </button>
           </div>
         </div>
+
+        {/* Unlisted Community WhatsApp Help Message */}
+        <form
+          onSubmit={handleSaveUnlistedMsg}
+          className="bg-[#FAF6EE] rounded-[2rem] shadow-sm border border-[#E5DAC3] p-6 md:p-8 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-xl bg-emerald-100 text-[#174D32] flex items-center justify-center">
+                <FontAwesomeIcon icon={faCommentDots} />
+              </span>
+              <div>
+                <h2 className="text-lg font-black text-gray-900">Unlisted Community Checkout Message</h2>
+                <p className="text-xs font-semibold text-gray-500">
+                  Shown on Checkout when a customer picks &ldquo;My community is not listed&rdquo; (with a direct Ping Us on WhatsApp button).
+                </p>
+              </div>
+            </div>
+            {msgSaved && (
+              <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                Saved!
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              required
+              className="flex-1 bg-white border border-[#E5DAC3] rounded-xl px-4 py-3 text-sm font-bold outline-none focus:border-[#174D32]"
+              value={unlistedMessage}
+              onChange={(e) => setUnlistedMessage(e.target.value)}
+            />
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="bg-[#174D32] text-white font-black px-6 py-3 rounded-xl shadow hover:opacity-90 text-xs uppercase tracking-wider flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+            >
+              <FontAwesomeIcon icon={faSave} />
+              Save Message
+            </button>
+          </div>
+        </form>
 
         {/* Add Single Community Card */}
         <form
