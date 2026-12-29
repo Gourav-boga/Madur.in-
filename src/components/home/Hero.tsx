@@ -6,7 +6,6 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, EffectFade, Pagination } from "swiper/modules";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faLeaf, faCalendarCheck, faTruckFast } from "@fortawesome/free-solid-svg-icons";
-import { useSubscription } from "@/context/SubscriptionContext";
 
 import "swiper/css";
 import "swiper/css/effect-fade";
@@ -47,7 +46,6 @@ const FALLBACK_SLIDES: HeroSlide[] = [
 export default function Hero() {
   const [slides, setSlides] = useState<HeroSlide[]>([]);
   const [loading, setLoading] = useState(true);
-  const { openSubscriptionModal } = useSubscription();
 
   useEffect(() => {
     async function fetchHeroSlides() {
@@ -74,8 +72,8 @@ export default function Hero() {
 
   if (loading) {
     return (
-      <div className="md:container md:pt-2">
-        <div className="w-full h-[200px] md:h-[420px] md:rounded-3xl bg-gray-100 p-4 flex items-center justify-center text-secondary font-black uppercase tracking-[0.4em] text-xs md:text-sm">
+      <div className="w-full md:max-w-[1200px] md:mx-auto md:px-4 md:pt-1">
+        <div className="w-full h-[200px] md:h-[310px] xl:h-[340px] md:rounded-3xl bg-gray-100 p-4 flex items-center justify-center text-secondary font-black uppercase tracking-[0.4em] text-xs md:text-sm">
           Madur Freshness Loading...
         </div>
       </div>
@@ -83,10 +81,10 @@ export default function Hero() {
   }
 
   return (
-    <section className="md:container md:pt-2">
-      <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-6 lg:items-stretch">
-        {/* Main 16:9 Hero Carousel (Full-bleed on mobile, crisp framed spotlight on desktop so Store cards stay above the fold) */}
-        <div className="lg:col-span-8 relative w-full aspect-[16/9] md:rounded-3xl overflow-hidden bg-gray-100 md:shadow-lg md:border md:border-gray-200/70">
+    <section className="w-full md:max-w-[1200px] md:mx-auto md:px-4 md:pt-1">
+      <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-5 lg:items-stretch">
+        {/* Main Hero Carousel (Full-bleed on mobile, centered & sized on desktop so Store cards fit above the fold) */}
+        <div className="lg:col-span-8 relative w-full aspect-[16/9] lg:aspect-auto lg:h-[310px] xl:h-[340px] md:rounded-3xl overflow-hidden bg-gray-100 md:shadow-lg md:border md:border-gray-200/70">
           <Swiper
             modules={[Autoplay, EffectFade, Pagination]}
             effect="fade"
@@ -137,48 +135,47 @@ export default function Hero() {
           </Swiper>
         </div>
 
-        {/* Desktop Companion Panel (Balances Hero height cleanly & surfaces Key Offerings above the fold) */}
-        <div className="hidden lg:flex lg:col-span-4 flex-col justify-between gap-4">
-          <div className="flex-1 rounded-3xl bg-[#174D32] text-white p-6 flex flex-col justify-between shadow-lg relative overflow-hidden">
-            <div className="space-y-2 relative z-10">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest bg-white/15 px-3 py-1 rounded-full text-emerald-100">
+        {/* Desktop Companion Panel (Balances Hero height cleanly & highlights Fresh Farm & Fresh Meat) */}
+        <div className="hidden lg:flex lg:col-span-4 flex-col justify-between gap-3.5 lg:h-[310px] xl:h-[340px]">
+          <div className="flex-1 rounded-3xl bg-[#174D32] text-white p-5 flex flex-col justify-between shadow-lg relative overflow-hidden">
+            <div className="space-y-1.5 relative z-10">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-white/15 px-3 py-1 rounded-full text-emerald-100">
                 <FontAwesomeIcon icon={faLeaf} />
-                Daily Subscriptions
+                100% Natural · Farm Fresh
               </span>
-              <h2 className="text-2xl font-black leading-tight">
-                Pure Farm Milk &amp; Staples Every Morning
+              <h2 className="text-xl font-black leading-snug">
+                Pure Honey, Homemade Ghee &amp; Farm Staples
               </h2>
               <p className="text-xs text-emerald-100/85 font-medium leading-relaxed">
-                Subscribe once and get farm-fresh milk delivered directly to your doorstep.
+                Wood-pressed oils, traditional snacks, vegetables &amp; fruits — delivered fresh.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={openSubscriptionModal}
-              className="mt-4 w-full bg-[#E9CF6A] hover:bg-[#dfc150] text-black font-black py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest cursor-pointer"
+            <Link
+              href="/products?vertical=farm"
+              className="mt-3 w-full bg-[#E9CF6A] hover:bg-[#dfc150] text-black font-black py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest"
             >
-              <span>Subscribe Now</span>
+              <span>Shop Fresh Farm</span>
               <FontAwesomeIcon icon={faArrowRight} />
-            </button>
+            </Link>
           </div>
 
-          <div className="rounded-3xl bg-[#fdf0f0] border-2 border-[#EFC7C4] p-5 flex items-center justify-between gap-4 shadow-sm">
-            <div className="space-y-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#B91C1C]">
+          <div className="rounded-3xl bg-[#fdf0f0] border-2 border-[#EFC7C4] p-4 flex items-center justify-between gap-3 shadow-sm">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B91C1C]">
                 <FontAwesomeIcon icon={faCalendarCheck} />
                 <span>Fresh Meat Schedule</span>
               </div>
-              <p className="text-sm font-black text-[#5C1414] leading-snug">
+              <p className="text-[13px] font-black text-[#5C1414] leading-snug">
                 Sundays &amp; Special Days · Morning Deliveries
               </p>
-              <p className="text-xs font-semibold text-[#7f1d1d]/80 flex items-center gap-1.5">
+              <p className="text-[11px] font-semibold text-[#7f1d1d]/80 flex items-center gap-1.5">
                 <FontAwesomeIcon icon={faTruckFast} />
                 <span>Select community &amp; date at checkout</span>
               </p>
             </div>
             <Link
               href="/products?vertical=meat"
-              className="w-10 h-10 rounded-full bg-[#B91C1C] text-white flex items-center justify-center shadow-md hover:scale-105 transition-transform shrink-0"
+              className="w-9 h-9 rounded-full bg-[#B91C1C] text-white flex items-center justify-center shadow-md hover:scale-105 transition-transform shrink-0"
               aria-label="Browse Fresh Meat"
             >
               <FontAwesomeIcon icon={faArrowRight} className="text-xs" />

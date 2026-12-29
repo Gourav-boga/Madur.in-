@@ -476,7 +476,8 @@ function AccountContent() {
                 )}
               </div>
 
-              {/* Milk Subscription Logs */}
+              {/* Milk Subscription Logs (shown only for existing active subscribers while new subscriptions are on hold) */}
+              {Array.isArray(subscriptions) && subscriptions.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-5 md:mb-8 pb-4 md:pb-6 border-b border-gray-100">
                   <div className="flex items-center gap-3 md:gap-4">
@@ -492,8 +493,7 @@ function AccountContent() {
                   </div>
                 </div>
 
-                {Array.isArray(subscriptions) && subscriptions.length > 0 ? (
-                  <div className="space-y-6">
+                <div className="space-y-6">
                     {subscriptions.map((sub) => (
                       <div key={sub.id} className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                         <div className="p-4 md:p-6 bg-accent/10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -601,15 +601,8 @@ function AccountContent() {
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <div className="bg-accent/10 rounded-3xl p-6 text-center border-2 border-dashed border-accent/30">
-                    <FontAwesomeIcon icon={faClock} className="text-2xl text-gray-300 mb-2" />
-                    <p className="text-xs md:text-sm font-bold text-gray-500 italic">
-                      No active milk subscriptions found for your email.
-                    </p>
-                  </div>
-                )}
               </div>
+              )}
             </div>
           </div>
         </div>

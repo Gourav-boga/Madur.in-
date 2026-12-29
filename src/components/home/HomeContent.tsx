@@ -12,7 +12,6 @@ import {
   faTruck,
 } from "@fortawesome/free-solid-svg-icons";
 import VerticalSplitCards from "@/components/common/VerticalSplitCards";
-import HomeBanners from "@/components/home/HomeBanners";
 import Link from "next/link";
 import Image from "next/image";
 import Hero from "@/components/home/Hero";
@@ -55,7 +54,7 @@ export default function HomeContent() {
   };
 
   return (
-    <div className="flex flex-col gap-5 md:gap-9 pb-6 md:pb-20">
+    <div className="flex flex-col gap-5 md:gap-6 pb-6 md:pb-20">
       <Hero />
 
       {/* 50/50 Main Shopping Entry Cards */}
@@ -161,8 +160,6 @@ export default function HomeContent() {
           </div>
         </div>
       </section>
-
-      <HomeBanners />
 
       {/* Contact Form Section */}
       <section className="container py-2 md:py-10">

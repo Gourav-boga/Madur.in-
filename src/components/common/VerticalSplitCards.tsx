@@ -81,7 +81,7 @@ export default function VerticalSplitCards({
 
         const inner = (
           <div
-            className={`group relative overflow-hidden rounded-2xl md:rounded-3xl transition-all duration-300 shadow-sm hover:shadow-xl md:hover:-translate-y-0.5 active:scale-[0.99] p-4 sm:p-6 md:p-8 lg:p-9 min-h-[225px] sm:min-h-[250px] md:min-h-[235px] lg:min-h-[255px] h-full flex flex-col justify-between ${card.bgClass} ${
+            className={`group relative overflow-hidden rounded-2xl md:rounded-3xl transition-all duration-300 shadow-sm hover:shadow-xl md:hover:-translate-y-0.5 active:scale-[0.99] p-4 sm:p-6 md:p-6 lg:p-7 min-h-[225px] sm:min-h-[250px] md:min-h-[200px] lg:min-h-[220px] h-full flex flex-col justify-between ${card.bgClass} ${
               isActive ? card.activeRingClass : card.borderClass
             } ${isDimmed ? "opacity-75 hover:opacity-100" : ""}`}
           >
