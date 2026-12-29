@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faMapMarkerAlt, faPhone, faEnvelope, faCalendarAlt, faCreditCard, faTruck, faCheckCircle, faClock, faDownload } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faMapMarkerAlt, faPhone, faEnvelope, faCalendarAlt, faCreditCard, faTruck, faCheckCircle, faClock, faDownload, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { buildCustomerWhatsAppUrl, formatISTDateTime, normalizeProductImageUrl } from "@/lib/orderExports";
 import { formatDeliveryDateFriendly } from "@/lib/meatSchedule";
+import { ORDER_STATUS_OPTIONS, getOrderStatusMeta } from "@/lib/orderStatus";
 
 interface OrderItem {
   id: string;
@@ -127,8 +128,18 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               <FontAwesomeIcon icon={faDownload} />
               Download PDF
             </button>
-            <button onClick={() => updateStatus('processing')} className="bg-orange-500 text-white font-black px-3 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs uppercase tracking-wider hover:opacity-90 text-center">Mark Processing</button>
-            <button onClick={() => updateStatus('completed')} className="bg-green-500 text-white font-black px-3 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs uppercase tracking-wider hover:opacity-90 text-center">Mark Delivered</button>
+            <select
+              aria-label="Update order status"
+              value={getOrderStatusMeta(order.status).value}
+              onChange={(e) => updateStatus(e.target.value)}
+              className={`col-span-2 sm:col-span-1 h-10 rounded-xl border px-3 text-xs font-black outline-none cursor-pointer ${getOrderStatusMeta(order.status).selectClass}`}
+            >
+              {ORDER_STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  Status: {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -244,20 +255,35 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
              <div className="bg-white rounded-3xl md:rounded-[2.5rem] p-5 sm:p-8 shadow-sm border border-gray-100">
                 <h3 className="text-lg font-black mb-6">Order Status</h3>
-                <div className="space-y-4">
-                   <div className={`flex items-center gap-3 p-4 rounded-2xl border ${order.status === 'pending' ? 'bg-orange-50 border-orange-100 text-orange-600' : 'bg-gray-50 border-gray-100 text-gray-400'}`}>
-                      <FontAwesomeIcon icon={faClock} />
-                      <span className="font-black text-[10px] uppercase tracking-widest">Pending</span>
-                   </div>
-                   <div className={`flex items-center gap-3 p-4 rounded-2xl border ${order.status === 'processing' ? 'bg-blue-50 border-blue-100 text-blue-600' : 'bg-gray-50 border-gray-100 text-gray-400'}`}>
-                      <FontAwesomeIcon icon={faTruck} />
-                      <span className="font-black text-[10px] uppercase tracking-widest">Processing</span>
-                   </div>
-                   <div className={`flex items-center gap-3 p-4 rounded-2xl border ${order.status === 'completed' ? 'bg-green-50 border-green-100 text-green-600' : 'bg-gray-50 border-gray-100 text-gray-400'}`}>
-                      <FontAwesomeIcon icon={faCheckCircle} />
-                      <span className="font-black text-[10px] uppercase tracking-widest">Delivered</span>
-                   </div>
-                </div>
+                {(() => {
+                  const statusMeta = getOrderStatusMeta(order.status);
+                  const steps = [
+                    { key: "pending", label: "Pending", icon: faClock, activeCls: "bg-amber-50 border-amber-200 text-amber-700" },
+                    { key: "processing", label: "Processing", icon: faTruck, activeCls: "bg-blue-50 border-blue-200 text-blue-700" },
+                    { key: "out_for_delivery", label: "Out for Delivery", icon: faTruck, activeCls: "bg-indigo-50 border-indigo-200 text-indigo-700" },
+                    { key: "completed", label: "Delivered", icon: faCheckCircle, activeCls: "bg-green-50 border-green-200 text-green-700" },
+                    { key: "cancelled", label: "Cancelled", icon: faTimesCircle, activeCls: "bg-rose-50 border-rose-200 text-rose-700" },
+                  ];
+                  return (
+                    <div className="space-y-3">
+                      {steps.map((s) => (
+                        <button
+                          key={s.key}
+                          type="button"
+                          onClick={() => updateStatus(s.key)}
+                          className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border transition-all text-left cursor-pointer ${
+                            statusMeta.value === s.key
+                              ? s.activeCls
+                              : "bg-gray-50 border-gray-100 text-gray-400 hover:bg-gray-100"
+                          }`}
+                        >
+                          <FontAwesomeIcon icon={s.icon} />
+                          <span className="font-black text-[10px] uppercase tracking-widest">{s.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
                 
                 <div className="mt-8 pt-6 border-t">
                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Payment Method</p>

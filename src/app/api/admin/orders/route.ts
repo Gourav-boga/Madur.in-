@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import mysql from "@/lib/mysql";
 import { ensureStorefrontSchema } from "@/lib/schema";
+import { normalizeOrderStatus } from "@/lib/orderStatus";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -94,8 +95,15 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const { id, status } = await request.json();
-    await mysql.query("UPDATE `orders` SET `status` = ? WHERE `id` = ?", [status, id]);
-    return NextResponse.json({ success: true });
+    if (!id) {
+      return NextResponse.json({ error: "Order ID is required" }, { status: 400 });
+    }
+    const normalizedStatus = normalizeOrderStatus(status);
+    await mysql.query("UPDATE `orders` SET `status` = ? WHERE `id` = ?", [
+      normalizedStatus,
+      id,
+    ]);
+    return NextResponse.json({ success: true, id, status: normalizedStatus });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

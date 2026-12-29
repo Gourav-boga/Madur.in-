@@ -13,9 +13,14 @@ import {
   faClock,
   faCheckCircle,
   faSpinner,
+  faSync,
+  faTruck,
+  faTimesCircle,
 } from "@fortawesome/free-solid-svg-icons";
 import { logoutAction } from "@/lib/actions/auth";
 import InvoiceModal from "@/components/common/InvoiceModal";
+import { getOrderStatusMeta } from "@/lib/orderStatus";
+import { formatDeliveryDateFriendly } from "@/lib/meatSchedule";
 
 interface Order {
   id: string;
@@ -29,6 +34,8 @@ interface Order {
   delivery_charge?: number;
   isSubscription?: boolean;
   plan_details?: string;
+  meat_community?: string | null;
+  meat_delivery_date?: string | null;
 }
 
 interface Subscription {
@@ -66,6 +73,7 @@ function AccountContent() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+  const [refreshingOrders, setRefreshingOrders] = useState(false);
 
   // Sync mobile view when URL ?tab=orders or #orders changes
   useEffect(() => {
@@ -180,16 +188,39 @@ function AccountContent() {
     router.push("/account", { scroll: false });
   };
 
+  const handleRefreshOrders = async () => {
+    if (!user?.email) return;
+    setRefreshingOrders(true);
+    try {
+      const orderRes = await fetch(
+        `/api/orders?email=${encodeURIComponent(user.email)}`,
+        { cache: "no-store" }
+      );
+      if (orderRes.ok) {
+        const orderData = await orderRes.json();
+        if (Array.isArray(orderData)) setOrders(orderData);
+      }
+    } catch {
+      // ignore transient errors
+    } finally {
+      setRefreshingOrders(false);
+    }
+  };
+
   const getStatusIcon = (status: string) => {
-    switch (status.toLowerCase()) {
+    const meta = getOrderStatusMeta(status);
+    switch (meta.value) {
       case "completed":
-        return <FontAwesomeIcon icon={faCheckCircle} className="text-green-500" />;
-      case "pending":
-        return <FontAwesomeIcon icon={faClock} className="text-orange-400" />;
+        return <FontAwesomeIcon icon={faCheckCircle} className="text-green-600" />;
+      case "out_for_delivery":
+        return <FontAwesomeIcon icon={faTruck} className="text-indigo-600" />;
       case "processing":
-        return <FontAwesomeIcon icon={faSpinner} className="text-blue-500 animate-spin" />;
+        return <FontAwesomeIcon icon={faSpinner} className="text-blue-600 animate-spin" />;
+      case "cancelled":
+        return <FontAwesomeIcon icon={faTimesCircle} className="text-rose-600" />;
+      case "pending":
       default:
-        return <FontAwesomeIcon icon={faBoxOpen} className="text-gray-400" />;
+        return <FontAwesomeIcon icon={faClock} className="text-amber-500" />;
     }
   };
 
@@ -284,7 +315,7 @@ function AccountContent() {
             <div className="bg-white rounded-[2rem] md:rounded-[2.5rem] p-5 sm:p-7 md:p-10 shadow-2xl border border-gray-100 flex flex-col gap-10">
               {/* Order History FIRST on mobile/orders view */}
               <div id="orders" className="scroll-mt-36">
-                <div className="flex items-center justify-between mb-5 md:mb-8 pb-4 md:pb-6 border-b border-gray-100">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5 md:mb-8 pb-4 md:pb-6 border-b border-gray-100">
                   <div className="flex items-center gap-3 md:gap-4">
                     <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-accent flex items-center justify-center text-primary shadow-inner shrink-0">
                       <FontAwesomeIcon icon={faBoxOpen} />
@@ -296,47 +327,131 @@ function AccountContent() {
                       </p>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleRefreshOrders}
+                    disabled={refreshingOrders}
+                    className="h-9 px-3.5 rounded-xl bg-emerald-50 text-[#174D32] border border-emerald-200 font-black text-[11px] uppercase tracking-wider flex items-center gap-2 hover:bg-emerald-100 transition-colors disabled:opacity-60"
+                  >
+                    <FontAwesomeIcon icon={faSync} className={refreshingOrders ? "animate-spin" : ""} />
+                    <span>{refreshingOrders ? "Refreshing..." : "Refresh Status"}</span>
+                  </button>
                 </div>
 
                 {Array.isArray(orders) && orders.length > 0 ? (
-                  <div className="space-y-3 md:space-y-4">
-                    {orders.map((order) => (
-                      <div
-                        key={order.id}
-                        className="bg-accent/20 border-2 border-transparent hover:border-primary/20 hover:bg-white transition-all rounded-2xl md:rounded-[1.5rem] p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm"
-                      >
-                        <div>
-                          <div className="flex items-center gap-2 mb-1.5">
-                            {getStatusIcon(order.status)}
-                            <span className="text-xs font-black uppercase tracking-widest text-gray-800">
-                              {order.status}
-                            </span>
-                            <span className="text-[10px] font-bold text-gray-400 uppercase ml-1">
-                              #{String(order.id)}
-                            </span>
-                          </div>
-                          <p className="text-xs md:text-sm font-bold text-gray-500">
-                            Ordered on {new Date(order.created_at).toLocaleDateString()}
-                          </p>
-                        </div>
+                  <div className="space-y-4">
+                    {orders.map((order) => {
+                      const statusMeta = getOrderStatusMeta(order.status);
+                      const steps = ["Placed", "Processing", "Out for Delivery", "Delivered"];
+                      return (
+                        <div
+                          key={order.id}
+                          className="bg-accent/20 border border-gray-100 hover:border-primary/25 hover:bg-white transition-all rounded-2xl md:rounded-[1.5rem] p-4 md:p-6 space-y-4 shadow-sm"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <div className="space-y-1.5 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${statusMeta.pillClass}`}
+                                >
+                                  {getStatusIcon(order.status)}
+                                  {statusMeta.label}
+                                </span>
+                                <span className="text-[11px] font-mono font-black text-gray-500">
+                                  #{String(order.id)}
+                                </span>
+                              </div>
+                              <p className="text-xs font-bold text-gray-500">
+                                Ordered on {new Date(order.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                              </p>
+                              {(order.meat_community || order.meat_delivery_date) && (
+                                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                  {order.meat_community && (
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-[#174D32] border border-emerald-200">
+                                      Community: {order.meat_community}
+                                    </span>
+                                  )}
+                                  {order.meat_delivery_date && (
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
+                                      Delivery: {formatDeliveryDateFriendly(order.meat_delivery_date)}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
 
-                        <div className="flex items-center justify-between sm:flex-col sm:items-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
-                          <span className="text-lg md:text-xl font-black text-secondary">
-                            ₹{order.total_amount}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedOrder(order);
-                              setIsInvoiceOpen(true);
-                            }}
-                            className="text-[10px] bg-primary/15 border border-primary/30 px-4 py-2 rounded-lg font-black uppercase tracking-widest text-black hover:bg-primary transition-colors"
-                          >
-                            Invoice
-                          </button>
+                            <div className="flex items-center justify-between sm:flex-col sm:items-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100 shrink-0">
+                              <span className="text-lg md:text-xl font-black text-secondary">
+                                ₹{order.total_amount}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedOrder(order);
+                                  setIsInvoiceOpen(true);
+                                }}
+                                className="text-[10px] bg-primary/15 border border-primary/30 px-4 py-2 rounded-lg font-black uppercase tracking-widest text-black hover:bg-primary transition-colors"
+                              >
+                                Invoice
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Ordered Items Preview */}
+                          {Array.isArray(order.items) && order.items.length > 0 && (
+                            <div className="bg-white/80 rounded-xl p-3 border border-gray-100 space-y-1">
+                              {order.items.slice(0, 3).map((item: any, idx: number) => (
+                                <div key={idx} className="flex items-center justify-between gap-2 text-xs">
+                                  <span className="font-bold text-gray-800 truncate">
+                                    {item.quantity} × {item.unit ? `${item.unit} ` : ""}{item.name}
+                                  </span>
+                                  <span className="font-black text-gray-600 shrink-0">
+                                    ₹{Math.floor(Number(item.price || 0) * Number(item.quantity || 1))}
+                                  </span>
+                                </div>
+                              ))}
+                              {order.items.length > 3 && (
+                                <p className="text-[10px] font-bold text-gray-400">
+                                  +{order.items.length - 3} more item(s)
+                                </p>
+                              )}
+                            </div>
+                          )}
+
+                          {/* 4-Step Order Status Progress Bar */}
+                          {statusMeta.value === "cancelled" ? (
+                            <div className="bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-rose-700 flex items-center gap-2">
+                              <FontAwesomeIcon icon={faTimesCircle} />
+                              <span>This order has been cancelled.</span>
+                            </div>
+                          ) : (
+                            <div className="pt-1">
+                              <div className="grid grid-cols-4 gap-1.5">
+                                {steps.map((label, idx) => {
+                                  const reached = idx <= statusMeta.stepIndex;
+                                  return (
+                                    <div key={label} className="space-y-1.5">
+                                      <div
+                                        className={`h-1.5 rounded-full transition-all ${
+                                          reached ? "bg-[#174D32]" : "bg-gray-200"
+                                        }`}
+                                      />
+                                      <p
+                                        className={`text-[9px] sm:text-[10px] font-black text-center leading-tight ${
+                                          reached ? "text-[#174D32]" : "text-gray-400"
+                                        }`}
+                                      >
+                                        {label}
+                                      </p>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="text-center py-10 md:py-16 px-4">

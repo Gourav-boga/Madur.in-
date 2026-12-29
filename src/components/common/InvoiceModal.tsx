@@ -3,6 +3,7 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTimes, faPrint, faFileInvoice, faCheckCircle, faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import Image from "next/image";
+import { getOrderStatusMeta } from "@/lib/orderStatus";
 
 interface InvoiceModalProps {
   isOpen: boolean;
@@ -111,7 +112,9 @@ export default function InvoiceModal({ isOpen, onClose, order }: InvoiceModalPro
                 </div>
                 <div className="flex justify-end gap-3 text-xs">
                   <span className="font-bold text-gray-400 uppercase">Status:</span>
-                  <span className="font-black text-green-500 tracking-widest uppercase">{order.status}</span>
+                  <span className="font-black text-green-600 tracking-widest uppercase">
+                    {order.isSubscription ? order.status : getOrderStatusMeta(order.status).label}
+                  </span>
                 </div>
               </div>
             </div>

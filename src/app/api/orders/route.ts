@@ -1,34 +1,38 @@
 import { NextResponse } from 'next/server';
 import mysql from '@/lib/mysql';
+import { ensureStorefrontSchema } from '@/lib/schema';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const email = searchParams.get('email');
 
   try {
+    await ensureStorefrontSchema();
+
     let query = 'SELECT * FROM orders';
     const params: any[] = [];
 
     if (email) {
-      query += ' WHERE user_email = ?';
-      params.push(email);
+      query += ' WHERE LOWER(user_email) = LOWER(?) OR LOWER(customer_email) = LOWER(?)';
+      params.push(email, email);
     }
 
     query += ' ORDER BY created_at DESC';
     const orders = (await mysql.query(query, params)) as any[];
     
-    // Fetch items for each order
-    const ordersWithItems = await Promise.all(orders.map(async (order) => {
+    // Fetch items for each order (LEFT JOIN preserves line items even if a product is edited/removed)
+    const ordersWithItems = await Promise.all((Array.isArray(orders) ? orders : []).map(async (order) => {
       const items = await mysql.query(`
-        SELECT oi.*, p.name, p.unit 
+        SELECT oi.*, COALESCE(p.name, 'Product') as name, COALESCE(oi.unit, p.unit) as unit, p.image_url
         FROM order_items oi
-        JOIN products p ON oi.product_id = p.id
+        LEFT JOIN products p ON oi.product_id = p.id
         WHERE oi.order_id = ?
+        ORDER BY oi.id ASC
       `, [order.id]);
       
       return {
         ...order,
-        items
+        items: Array.isArray(items) ? items : []
       };
     }));
 

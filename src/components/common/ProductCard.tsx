@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import QuantityModal from "./QuantityModal";
-import ProductDetailModal from "./ProductDetailModal";
 import { useCart } from "@/context/CartContext";
 import { faEye, faPlay, faCheckCircle } from "@fortawesome/free-solid-svg-icons";
 import { useRouter } from "next/navigation";
@@ -40,7 +40,6 @@ function normalizeImageUrl(url?: string | null): string {
 export default function ProductCard({ product }: { product: Product }) {
   const { addToCart } = useCart();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
   const router = useRouter();
 
   const displayImage = normalizeImageUrl(product.image_url || product.image);
@@ -89,6 +88,8 @@ export default function ProductCard({ product }: { product: Product }) {
     ? product.gallery_urls.map((u) => normalizeImageUrl(u))
     : [];
 
+  const detailHref = `/products/${encodeURIComponent(String(product.id))}`;
+
   return (
     <>
       <motion.div
@@ -97,10 +98,10 @@ export default function ProductCard({ product }: { product: Product }) {
         viewport={{ once: true }}
         className={`group bg-white rounded-xl md:rounded-3xl p-1.5 md:p-3.5 border border-gray-100 shadow-[0_10px_40px_-15px_rgba(0,0,0,0.05)] hover:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.1)] transition-all flex flex-col h-full relative ${isOutOfStock ? "opacity-75 grayscale-[0.5]" : ""}`}
       >
-        {/* Product Image */}
-        <div
-          onClick={() => !isOutOfStock && setIsDetailOpen(true)}
-          className="relative aspect-square w-full rounded-lg md:rounded-2xl overflow-hidden bg-accent/50 mb-1.5 md:mb-3.5 border border-gray-50 cursor-pointer"
+        {/* Product Image -> Full Product Detail Page */}
+        <Link
+          href={detailHref}
+          className="block relative aspect-square w-full rounded-lg md:rounded-2xl overflow-hidden bg-accent/50 mb-1.5 md:mb-3.5 border border-gray-50 cursor-pointer"
         >
           {imgSrc ? (
             <Image
@@ -150,7 +151,7 @@ export default function ProductCard({ product }: { product: Product }) {
               </div>
             </div>
           )}
-        </div>
+        </Link>
 
         {/* Content */}
         <div className="flex-1 px-0.5">
@@ -182,16 +183,18 @@ export default function ProductCard({ product }: { product: Product }) {
             </span>
           </div>
 
-          <h3 className="text-[10px] md:text-sm font-black leading-tight mb-0.5 md:mb-1.5 transition-colors line-clamp-2 text-[#222222] group-hover:text-secondary">
-            {product.name}
-          </h3>
+          <Link href={detailHref} className="block">
+            <h3 className="text-[10px] md:text-sm font-black leading-tight mb-0.5 md:mb-1.5 transition-colors line-clamp-2 text-[#222222] group-hover:text-secondary">
+              {product.name}
+            </h3>
+          </Link>
 
-          <button
-            onClick={() => setIsDetailOpen(true)}
-            className="text-[8px] md:text-[10px] font-bold text-secondary hover:underline uppercase tracking-widest mt-1"
+          <Link
+            href={detailHref}
+            className="inline-block text-[8px] md:text-[10px] font-bold text-secondary hover:underline uppercase tracking-widest mt-1"
           >
             View Details
-          </button>
+          </Link>
         </div>
 
         {/* Footer */}
@@ -233,31 +236,16 @@ export default function ProductCard({ product }: { product: Product }) {
       </motion.div>
 
       {!isOutOfStock && (
-        <>
-          <QuantityModal
-            isOpen={isModalOpen}
-            onClose={() => setIsModalOpen(false)}
-            onConfirm={handleAddToCart}
-            product={{
-              ...product,
-              image: displayImage,
-              category: displayCategory,
-            }}
-          />
-          <ProductDetailModal
-            isOpen={isDetailOpen}
-            onClose={() => setIsDetailOpen(false)}
-            onAddToCart={handleAddToCart}
-            product={{
-              ...product,
-              image: displayImage,
-              gallery_urls: gallery,
-              video_url: product.video_url || undefined,
-              unit_prices: product.unit_prices,
-              category: displayCategory,
-            }}
-          />
-        </>
+        <QuantityModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onConfirm={handleAddToCart}
+          product={{
+            ...product,
+            image: displayImage,
+            category: displayCategory,
+          }}
+        />
       )}
     </>
   );

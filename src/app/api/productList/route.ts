@@ -38,6 +38,7 @@ function parseGalleryUrls(raw: unknown): string[] {
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
+  const id = searchParams.get('id');
   const category = searchParams.get('category');
   const search = searchParams.get('search');
   const limit = searchParams.get('limit');
@@ -47,6 +48,36 @@ export async function GET(request: Request) {
 
   try {
     await ensureStorefrontSchema();
+
+    if (id) {
+      const rows = (await mysql.query(
+        `
+        SELECT p.*, p.original_price, c.name as category_name, COALESCE(c.vertical, 'farm') as vertical
+        FROM products p
+        LEFT JOIN categories c ON p.category_id = c.id
+        WHERE p.id = ?
+        LIMIT 1
+      `,
+        [id]
+      )) as any[];
+
+      if (Array.isArray(rows) && rows.length > 0) {
+        const p = rows[0];
+        return NextResponse.json({
+          ...p,
+          is_out_of_stock: !p.is_available,
+          gallery_urls: parseGalleryUrls(p.gallery_urls),
+          unit_prices: parseUnitPrices(p.unit_prices),
+        });
+      }
+
+      const staticMatch = staticProducts.find((p: any) => String(p.id) === String(id));
+      if (staticMatch) {
+        return NextResponse.json(staticMatch);
+      }
+
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
 
     let sql = `
       SELECT p.*, p.original_price, c.name as category_name, COALESCE(c.vertical, 'farm') as vertical
