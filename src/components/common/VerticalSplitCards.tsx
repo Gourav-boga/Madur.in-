@@ -81,31 +81,22 @@ export default function VerticalSplitCards({
 
         const inner = (
           <div
-            className={`group relative overflow-hidden rounded-2xl md:rounded-3xl transition-all duration-300 shadow-sm hover:shadow-xl active:scale-[0.99] p-4 sm:p-6 md:p-8 min-h-[225px] sm:min-h-[250px] md:min-h-[285px] h-full flex flex-col justify-between ${card.bgClass} ${
+            className={`group relative overflow-hidden rounded-2xl md:rounded-3xl transition-all duration-300 shadow-sm hover:shadow-xl md:hover:-translate-y-0.5 active:scale-[0.99] p-4 sm:p-6 md:p-8 lg:p-9 min-h-[225px] sm:min-h-[250px] md:min-h-[235px] lg:min-h-[255px] h-full flex flex-col justify-between ${card.bgClass} ${
               isActive ? card.activeRingClass : card.borderClass
             } ${isDimmed ? "opacity-75 hover:opacity-100" : ""}`}
           >
-            {/* Full-Width Bottom Studio Photo Layer — Melts Seamlessly Into Matching Pastel Card */}
-            <div
-              className="absolute inset-x-0 bottom-0 h-[135px] sm:h-[160px] md:h-[195px] pointer-events-none"
-              style={{
-                WebkitMaskImage:
-                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 34%, #000 55%, #000 100%)",
-                maskImage:
-                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 34%, #000 55%, #000 100%)",
-              }}
-            >
+            {/* Photo Layer: bottom strip on mobile, full-height right showcase on desktop */}
+            <div className="vertical-card-photo-mask absolute inset-x-0 bottom-0 h-[135px] sm:h-[160px] md:inset-x-auto md:inset-y-0 md:right-0 md:w-[54%] lg:w-[52%] md:h-full pointer-events-none">
               <Image
                 src={card.image}
                 alt={`${card.line1} ${card.line2}`}
                 fill
-                className="object-cover object-right-bottom group-hover:scale-105 transition-transform duration-500"
-                sizes="(max-width: 640px) 220px, (max-width: 1024px) 360px, 520px"
+                className="object-cover object-right-bottom md:object-[82%_52%] group-hover:scale-105 transition-transform duration-500"
+                sizes="(max-width: 640px) 220px, (max-width: 1024px) 360px, 420px"
                 unoptimized
               />
-              {/* Soft Left Fade So Arrow CTA Never Clashes With Photo Edges */}
               <div
-                className={`absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r ${card.fadeFromClass} via-transparent to-transparent opacity-70`}
+                className={`md:hidden absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r ${card.fadeFromClass} via-transparent to-transparent opacity-70`}
               />
             </div>
 
@@ -118,20 +109,22 @@ export default function VerticalSplitCards({
               </span>
             )}
 
-            {/* Top Content: Optional Badge + Title + Description */}
-            <div className="relative z-10 space-y-1.5 sm:space-y-2 pb-24 sm:pb-24 md:pb-28">
-              <div className="min-h-[22px] flex items-center">
-                {card.badge ? (
-                  <span
-                    className={`inline-block text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full ${card.badgeClass}`}
-                  >
-                    {card.badge}
-                  </span>
-                ) : null}
-              </div>
+            {/* Content Column: full width top on mobile, crisp left 54% column on desktop */}
+            <div className="relative z-10 space-y-1.5 sm:space-y-2 pb-24 sm:pb-24 md:pb-0 md:max-w-[55%]">
+              {(card.badge || true) && (
+                <div className="min-h-[22px] md:min-h-[24px] flex items-center">
+                  {card.badge ? (
+                    <span
+                      className={`inline-block text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full ${card.badgeClass}`}
+                    >
+                      {card.badge}
+                    </span>
+                  ) : null}
+                </div>
+              )}
 
               <h3
-                className={`text-lg sm:text-2xl md:text-3xl font-black leading-[1.1] tracking-tight ${card.titleColorClass}`}
+                className={`text-lg sm:text-2xl md:text-[26px] lg:text-3xl font-black leading-[1.1] tracking-tight ${card.titleColorClass}`}
               >
                 {card.line1}
                 <br />
@@ -139,19 +132,24 @@ export default function VerticalSplitCards({
               </h3>
 
               <p
-                className={`text-[11px] sm:text-xs md:text-sm font-semibold leading-snug max-w-[95%] md:max-w-[75%] ${card.descColorClass}`}
+                className={`text-[11px] sm:text-xs md:text-sm font-semibold leading-snug max-w-[95%] ${card.descColorClass}`}
               >
                 {card.description}
               </p>
             </div>
 
-            {/* Bottom-Left Arrow CTA */}
-            <div className="relative z-10 flex items-center">
+            {/* Arrow CTA (bottom-left) */}
+            <div className="relative z-10 flex items-center gap-3 md:mt-5">
               <div
                 className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full ${card.btnBgClass} text-white flex items-center justify-center shadow-md group-hover:translate-x-1 transition-transform shrink-0`}
               >
                 <FontAwesomeIcon icon={faArrowRight} className="text-xs md:text-sm" />
               </div>
+              <span
+                className={`hidden md:inline-block text-xs font-black uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity ${card.titleColorClass}`}
+              >
+                Browse Now
+              </span>
             </div>
           </div>
         );

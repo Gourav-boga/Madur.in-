@@ -55,18 +55,18 @@ export default function HomeContent() {
   };
 
   return (
-    <div className="flex flex-col gap-5 md:gap-12 pb-6 md:pb-20">
+    <div className="flex flex-col gap-5 md:gap-9 pb-6 md:pb-20">
       <Hero />
 
       {/* 50/50 Main Shopping Entry Cards */}
-      <section className="container pt-1 md:pt-2">
+      <section className="container pt-1 md:pt-0">
         <div>
-          <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center justify-between gap-2 mb-3 md:mb-4">
             <div>
               <p className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-gray-400">
                 Main Shopping Entry Points
               </p>
-              <h2 className="text-lg sm:text-2xl font-black text-[#222222] leading-tight">
+              <h2 className="text-lg sm:text-2xl md:text-3xl font-black text-[#222222] leading-tight">
                 Choose Your Fresh Store
               </h2>
             </div>
@@ -80,18 +80,39 @@ export default function HomeContent() {
 
       {/* Trust Strip */}
       <section className="container">
-        <div className="bg-[#eef6ee] border border-emerald-200 rounded-2xl px-4 py-3 md:py-4 grid grid-cols-3 gap-2 text-center text-[10px] sm:text-xs md:text-sm font-black text-[#1b4d2a]">
-          <div className="flex items-center justify-center gap-1.5 md:gap-2">
-            <FontAwesomeIcon icon={faLeaf} className="text-secondary" />
-            <span>Freshly Packed</span>
+        <div className="bg-[#eef6ee] border border-emerald-200 rounded-2xl px-4 py-3 md:px-8 md:py-5 grid grid-cols-3 gap-2 md:gap-6 text-center md:text-left text-[10px] sm:text-xs md:text-sm font-black text-[#1b4d2a]">
+          <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-1.5 md:gap-3.5">
+            <span className="md:w-10 md:h-10 md:rounded-xl md:bg-white md:border md:border-emerald-200 md:shadow-sm flex items-center justify-center shrink-0">
+              <FontAwesomeIcon icon={faLeaf} className="text-secondary text-sm md:text-base" />
+            </span>
+            <div>
+              <div className="font-black">Freshly Packed</div>
+              <div className="hidden md:block text-xs font-semibold text-[#285e33]/80">
+                Hygienically sealed daily orders
+              </div>
+            </div>
           </div>
-          <div className="flex items-center justify-center gap-1.5 md:gap-2">
-            <FontAwesomeIcon icon={faShieldAlt} className="text-secondary" />
-            <span>Quality Checked</span>
+          <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-1.5 md:gap-3.5 md:border-x md:border-emerald-200/70 md:px-6">
+            <span className="md:w-10 md:h-10 md:rounded-xl md:bg-white md:border md:border-emerald-200 md:shadow-sm flex items-center justify-center shrink-0">
+              <FontAwesomeIcon icon={faShieldAlt} className="text-secondary text-sm md:text-base" />
+            </span>
+            <div>
+              <div className="font-black">Quality Checked</div>
+              <div className="hidden md:block text-xs font-semibold text-[#285e33]/80">
+                100% farm-sourced purity
+              </div>
+            </div>
           </div>
-          <div className="flex items-center justify-center gap-1.5 md:gap-2">
-            <FontAwesomeIcon icon={faTruck} className="text-secondary" />
-            <span>Home Delivery</span>
+          <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-1.5 md:gap-3.5">
+            <span className="md:w-10 md:h-10 md:rounded-xl md:bg-white md:border md:border-emerald-200 md:shadow-sm flex items-center justify-center shrink-0">
+              <FontAwesomeIcon icon={faTruck} className="text-secondary text-sm md:text-base" />
+            </span>
+            <div>
+              <div className="font-black">Home Delivery</div>
+              <div className="hidden md:block text-xs font-semibold text-[#285e33]/80">
+                Direct farm-to-doorstep service
+              </div>
+            </div>
           </div>
         </div>
       </section>

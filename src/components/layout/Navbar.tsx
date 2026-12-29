@@ -137,25 +137,60 @@ export default function Navbar() {
         {/* Desktop Search Bar (Swiggy Style) - HIDDEN ON MOBILE */}
         <form 
           onSubmit={handleSearch}
-          className="hidden lg:flex flex-1 max-w-md mx-4 items-center bg-white border border-black/10 rounded-lg px-4 py-2 shadow-sm"
+          className="hidden lg:flex flex-1 max-w-md mx-4 items-center bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 shadow-sm focus-within:bg-white focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/15 transition-all"
         >
-          <FontAwesomeIcon icon={faSearch} className="text-gray-500 mr-3" />
+          <FontAwesomeIcon icon={faSearch} className="text-gray-400 mr-3 text-sm" />
           <input
             type="text"
             placeholder="Search milk, meat, groceries, farm fresh..."
-            className="bg-transparent border-none outline-none w-full text-sm text-[#222222] placeholder:text-gray-400"
+            className="bg-transparent border-none outline-none w-full text-sm font-medium text-[#222222] placeholder:text-gray-400"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </form>
 
         {/* Desktop Links - HIDDEN ON MOBILE */}
-        <div className="hidden md:flex items-center gap-8 text-[#222222]">
-          <Link href="/" className="hover:text-gray-600 font-medium">Home</Link>
-          <Link href="/products" className="hover:text-gray-600 font-medium text-secondary font-bold">Products</Link>
-          <Link href="/services" className="hover:text-gray-600 font-medium">Services</Link>
-          <Link href="/about" className="hover:text-gray-600 font-medium">About</Link>
-          <Link href="/contact" className="hover:text-gray-600 font-medium">Contact</Link>
+        <div className="hidden md:flex items-center gap-2 lg:gap-3 text-sm text-[#222222]">
+          <Link
+            href="/"
+            className={`px-3 py-1.5 rounded-full transition-colors ${
+              pathname === "/" ? "bg-[#eef6ee] text-secondary font-black" : "font-semibold hover:text-secondary hover:bg-gray-50"
+            }`}
+          >
+            Home
+          </Link>
+          <Link
+            href="/products"
+            className={`px-3 py-1.5 rounded-full transition-colors ${
+              pathname?.startsWith("/products") ? "bg-[#eef6ee] text-secondary font-black" : "font-semibold hover:text-secondary hover:bg-gray-50"
+            }`}
+          >
+            Products
+          </Link>
+          <Link
+            href="/services"
+            className={`px-3 py-1.5 rounded-full transition-colors ${
+              pathname?.startsWith("/services") ? "bg-[#eef6ee] text-secondary font-black" : "font-semibold hover:text-secondary hover:bg-gray-50"
+            }`}
+          >
+            Services
+          </Link>
+          <Link
+            href="/about"
+            className={`px-3 py-1.5 rounded-full transition-colors ${
+              pathname?.startsWith("/about") ? "bg-[#eef6ee] text-secondary font-black" : "font-semibold hover:text-secondary hover:bg-gray-50"
+            }`}
+          >
+            About
+          </Link>
+          <Link
+            href="/contact"
+            className={`px-3 py-1.5 rounded-full transition-colors ${
+              pathname?.startsWith("/contact") ? "bg-[#eef6ee] text-secondary font-black" : "font-semibold hover:text-secondary hover:bg-gray-50"
+            }`}
+          >
+            Contact
+          </Link>
         </div>
 
         {/* Actions - ACCOUNT ON RIGHT ON MOBILE, CART+ACCOUNT ON DESKTOP */}
