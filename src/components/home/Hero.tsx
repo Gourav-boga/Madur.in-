@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, EffectFade, Pagination } from "swiper/modules";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faLeaf, faCalendarCheck, faTruckFast } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 
 import "swiper/css";
 import "swiper/css/effect-fade";
@@ -72,8 +72,8 @@ export default function Hero() {
 
   if (loading) {
     return (
-      <div className="w-full md:max-w-[1200px] md:mx-auto md:px-4 md:pt-1">
-        <div className="w-full h-[200px] md:h-[310px] xl:h-[340px] md:rounded-3xl bg-gray-100 p-4 flex items-center justify-center text-secondary font-black uppercase tracking-[0.4em] text-xs md:text-sm">
+      <div className="w-full">
+        <div className="w-full aspect-[16/9] md:aspect-auto md:h-[420px] lg:h-[480px] xl:h-[530px] bg-gray-100 flex items-center justify-center text-secondary font-black uppercase tracking-[0.4em] text-xs md:text-sm">
           Madur Freshness Loading...
         </div>
       </div>
@@ -81,44 +81,55 @@ export default function Hero() {
   }
 
   return (
-    <section className="w-full md:max-w-[1200px] md:mx-auto md:px-4 md:pt-1">
-      <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-5 lg:items-stretch">
-        {/* Main Hero Carousel (Full-bleed on mobile, centered & sized on desktop so Store cards fit above the fold) */}
-        <div className="lg:col-span-8 relative w-full aspect-[16/9] lg:aspect-auto lg:h-[310px] xl:h-[340px] md:rounded-3xl overflow-hidden bg-gray-100 md:shadow-lg md:border md:border-gray-200/70">
-          <Swiper
-            modules={[Autoplay, EffectFade, Pagination]}
-            effect="fade"
-            autoplay={{
-              delay: 5000,
-              disableOnInteraction: false,
-            }}
-            pagination={{ clickable: true }}
-            loop={slides.length > 1}
-            className="w-full h-full hero-swiper"
-          >
-            {slides.map((slide, index) => {
-              const href = slide.target_url || "/products";
-              const ctaLabel = slide.cta_label || "Shop Now";
+    <section className="w-full">
+      <div className="relative w-full aspect-[16/9] md:aspect-auto md:h-[420px] lg:h-[480px] xl:h-[530px] overflow-hidden bg-[#F5F2EA]">
+        <Swiper
+          modules={[Autoplay, EffectFade, Pagination]}
+          effect="fade"
+          autoplay={{
+            delay: 5000,
+            disableOnInteraction: false,
+          }}
+          pagination={{ clickable: true }}
+          loop={slides.length > 1}
+          className="w-full h-full hero-swiper"
+        >
+          {slides.map((slide, index) => {
+            const href = slide.target_url || "/products";
+            const ctaLabel = slide.cta_label || "Shop Now";
+            const hasBakedInCta = /banner-fresh-(farm|meat)/i.test(slide.image_url || "");
 
-              return (
-                <SwiperSlide key={slide.id ?? index} className="relative w-full h-full">
-                  <Link href={href} className="block relative w-full h-full cursor-pointer">
-                    <Image
-                      src={slide.image_url}
-                      alt={slide.title || `Hero Banner ${index + 1}`}
-                      fill
-                      className="object-cover object-center"
-                      priority={index === 0}
-                      sizes="(max-width: 1024px) 100vw, 800px"
-                      unoptimized
-                    />
-                  </Link>
+            return (
+              <SwiperSlide key={slide.id ?? index} className="relative w-full h-full">
+                <Link href={href} className="block relative w-full h-full cursor-pointer">
+                  {/* Ambient full-bleed backdrop on desktop so edge-to-edge matches each banner's tones */}
+                  <Image
+                    src={slide.image_url}
+                    alt=""
+                    fill
+                    aria-hidden="true"
+                    className="hidden md:block object-cover object-center scale-110 blur-2xl opacity-85"
+                    sizes="100vw"
+                    unoptimized
+                  />
+                  {/* Foreground banner — full uncropped display on desktop, crisp 16:9 full-bleed on mobile */}
+                  <Image
+                    src={slide.image_url}
+                    alt={slide.title || `Hero Banner ${index + 1}`}
+                    fill
+                    className="object-cover md:object-contain object-center relative z-[1]"
+                    priority={index === 0}
+                    sizes="100vw"
+                    unoptimized
+                  />
+                </Link>
 
-                  <div className="container absolute inset-0 z-10 h-full flex items-end px-4 sm:px-10 md:px-10 pb-3 sm:pb-6 md:pb-7 pointer-events-none">
+                {!hasBakedInCta && (
+                  <div className="w-full max-w-[1200px] mx-auto absolute inset-0 z-10 h-full flex items-end px-4 sm:px-8 pb-4 sm:pb-8 pointer-events-none">
                     <div className="pointer-events-auto">
                       <Link
                         href={href}
-                        className="group bg-secondary text-white font-black px-3 py-1.5 sm:px-6 sm:py-3 md:px-6 md:py-3 rounded-lg sm:rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.3)] hover:bg-[#174D32] hover:shadow-[0_15px_35px_rgba(0,0,0,0.4)] transition-all flex items-center gap-2 sm:gap-3 w-fit active:scale-95 border border-white/20"
+                        className="group bg-secondary text-white font-black px-3 py-1.5 sm:px-6 sm:py-3 rounded-lg sm:rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.3)] hover:bg-[#174D32] hover:shadow-[0_15px_35px_rgba(0,0,0,0.4)] transition-all flex items-center gap-2 sm:gap-3 w-fit active:scale-95 border border-white/20"
                       >
                         <div className="w-5 h-5 sm:w-8 sm:h-8 bg-white/20 rounded-full flex items-center justify-center text-white group-hover:bg-white group-hover:text-secondary transition-colors">
                           <FontAwesomeIcon icon={faArrowRight} className="text-[8px] sm:text-xs" />
@@ -129,59 +140,11 @@ export default function Hero() {
                       </Link>
                     </div>
                   </div>
-                </SwiperSlide>
-              );
-            })}
-          </Swiper>
-        </div>
-
-        {/* Desktop Companion Panel (Balances Hero height cleanly & highlights Fresh Farm & Fresh Meat) */}
-        <div className="hidden lg:flex lg:col-span-4 flex-col justify-between gap-3.5 lg:h-[310px] xl:h-[340px]">
-          <div className="flex-1 rounded-3xl bg-[#174D32] text-white p-5 flex flex-col justify-between shadow-lg relative overflow-hidden">
-            <div className="space-y-1.5 relative z-10">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-white/15 px-3 py-1 rounded-full text-emerald-100">
-                <FontAwesomeIcon icon={faLeaf} />
-                100% Natural · Farm Fresh
-              </span>
-              <h2 className="text-xl font-black leading-snug">
-                Pure Honey, Homemade Ghee &amp; Farm Staples
-              </h2>
-              <p className="text-xs text-emerald-100/85 font-medium leading-relaxed">
-                Wood-pressed oils, traditional snacks, vegetables &amp; fruits — delivered fresh.
-              </p>
-            </div>
-            <Link
-              href="/products?vertical=farm"
-              className="mt-3 w-full bg-[#E9CF6A] hover:bg-[#dfc150] text-black font-black py-2.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest"
-            >
-              <span>Shop Fresh Farm</span>
-              <FontAwesomeIcon icon={faArrowRight} />
-            </Link>
-          </div>
-
-          <div className="rounded-3xl bg-[#fdf0f0] border-2 border-[#EFC7C4] p-4 flex items-center justify-between gap-3 shadow-sm">
-            <div className="space-y-0.5 min-w-0">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#B91C1C]">
-                <FontAwesomeIcon icon={faCalendarCheck} />
-                <span>Fresh Meat Schedule</span>
-              </div>
-              <p className="text-[13px] font-black text-[#5C1414] leading-snug">
-                Sundays &amp; Special Days · Morning Deliveries
-              </p>
-              <p className="text-[11px] font-semibold text-[#7f1d1d]/80 flex items-center gap-1.5">
-                <FontAwesomeIcon icon={faTruckFast} />
-                <span>Select community &amp; date at checkout</span>
-              </p>
-            </div>
-            <Link
-              href="/products?vertical=meat"
-              className="w-9 h-9 rounded-full bg-[#B91C1C] text-white flex items-center justify-center shadow-md hover:scale-105 transition-transform shrink-0"
-              aria-label="Browse Fresh Meat"
-            >
-              <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
-            </Link>
-          </div>
-        </div>
+                )}
+              </SwiperSlide>
+            );
+          })}
+        </Swiper>
       </div>
     </section>
   );
