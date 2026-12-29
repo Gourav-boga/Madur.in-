@@ -20,11 +20,13 @@ import {
   faHome,
   faStickyNote,
   faShieldAlt,
+  faPlus,
 } from "@fortawesome/free-solid-svg-icons";
 import { useCart } from "@/context/CartContext";
 import { placeOrderAction } from "@/lib/actions/orders";
 import { BUSINESS_WHATSAPP, formatOrderWhatsAppMessage } from "@/lib/whatsappUtil";
 import { DEFAULT_MEAT_SLOT_TAG, formatDeliveryDateFriendly } from "@/lib/meatSchedule";
+import type { SavedAddress } from "@/lib/addresses";
 
 declare global {
   interface Window {
@@ -60,6 +62,14 @@ export default function CheckoutPage() {
   const [meatLocations, setMeatLocations] = useState<Array<{ id: number; name: string; area?: string | null }>>([]);
   const [meatLocationsLoading, setMeatLocationsLoading] = useState(false);
 
+  // Saved delivery addresses
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [addressesLoading, setAddressesLoading] = useState(true);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | "new" | null>(null);
+  const [saveNewAddress, setSaveNewAddress] = useState(true);
+  const [newAddressLabel, setNewAddressLabel] = useState("Home");
+  const [makeNewAddressDefault, setMakeNewAddressDefault] = useState(false);
+
   const [meatDates, setMeatDates] = useState<Array<{ id: number; delivery_date: string; label?: string | null }>>([]);
   const [meatSlotTag, setMeatSlotTag] = useState(DEFAULT_MEAT_SLOT_TAG);
   const [meatScheduleLoading, setMeatScheduleLoading] = useState(false);
@@ -87,6 +97,31 @@ export default function CheckoutPage() {
   const isMeatDeliveryUnavailable =
     isMeatLocationUnavailable || isMeatDateUnavailable;
 
+  const applySavedAddress = (
+    addr: SavedAddress,
+    availableCommunities?: Array<{ id: number; name: string; area?: string | null }>
+  ) => {
+    setSelectedAddressId(addr.id);
+    setCustomerName(addr.full_name || "");
+    setCustomerPhone(addr.phone || "");
+    setAddress(addr.address || "");
+    setBlock(addr.block || "");
+    setFlatNumber(addr.flat_number || "");
+    setLocationLink(addr.location_link || "");
+    setSaveNewAddress(false);
+
+    if (addr.community) {
+      const pool = availableCommunities || meatLocations;
+      const match = pool.find(
+        (loc) => loc.name.trim().toLowerCase() === addr.community!.trim().toLowerCase()
+      );
+      if (match) {
+        setMeatCommunity(match.name);
+      }
+    }
+    if (error) setError("");
+  };
+
   useEffect(() => {
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
@@ -101,7 +136,8 @@ export default function CheckoutPage() {
           router.replace("/login?redirect=/checkout");
           return;
         }
-        if (session.email) setCustomerEmail(session.email);
+        const email = session.user?.email || session.email;
+        if (email) setCustomerEmail(email);
         if (session.user?.name) setCustomerName((prev) => prev || session.user.name);
         setCheckingAuth(false);
       })
@@ -119,6 +155,35 @@ export default function CheckoutPage() {
         }
       })
       .catch(() => {});
+
+    // Load saved addresses for 1-click checkout selection
+    setAddressesLoading(true);
+    fetch("/api/addresses", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows) => {
+        const list: SavedAddress[] = Array.isArray(rows) ? rows : [];
+        setSavedAddresses(list);
+        if (list.length > 0) {
+          const def = list.find((a) => Boolean(a.is_default)) || list[0];
+          setSelectedAddressId(def.id);
+          setCustomerName(def.full_name || "");
+          setCustomerPhone(def.phone || "");
+          setAddress(def.address || "");
+          setBlock(def.block || "");
+          setFlatNumber(def.flat_number || "");
+          setLocationLink(def.location_link || "");
+          setSaveNewAddress(false);
+        } else {
+          setSelectedAddressId("new");
+          setSaveNewAddress(true);
+          setMakeNewAddressDefault(true);
+        }
+      })
+      .catch(() => {
+        setSavedAddresses([]);
+        setSelectedAddressId("new");
+      })
+      .finally(() => setAddressesLoading(false));
 
     // Fresh Meat active communities + active delivery dates
     setMeatLocationsLoading(true);
@@ -154,6 +219,25 @@ export default function CheckoutPage() {
       }
     };
   }, [router]);
+
+  // Auto-select saved address's community once meatLocations finishes loading
+  useEffect(() => {
+    if (
+      !meatLocations.length ||
+      !selectedAddressId ||
+      selectedAddressId === "new" ||
+      meatCommunity
+    ) {
+      return;
+    }
+    const activeAddr = savedAddresses.find((a) => a.id === selectedAddressId);
+    if (activeAddr?.community) {
+      const match = meatLocations.find(
+        (loc) => loc.name.trim().toLowerCase() === activeAddr.community!.trim().toLowerCase()
+      );
+      if (match) setMeatCommunity(match.name);
+    }
+  }, [meatLocations, savedAddresses, selectedAddressId, meatCommunity]);
 
   const activeMeatDateMap = useMemo(() => {
     const map = new Map<string, { id: number; delivery_date: string; label?: string | null }>();
@@ -367,6 +451,32 @@ export default function CheckoutPage() {
 
     setIsLoading(true);
 
+    // Best-effort save of a newly entered address to user's account if opted in
+    if ((selectedAddressId === "new" || savedAddresses.length === 0) && saveNewAddress) {
+      try {
+        await fetch("/api/addresses", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            label: newAddressLabel || "Home",
+            full_name: customerName.trim(),
+            phone: customerPhone.trim(),
+            address: address.trim(),
+            community:
+              hasMeatItems && meatCommunity && meatCommunity !== "__UNLISTED__"
+                ? meatCommunity
+                : null,
+            block: block.trim() || null,
+            flat_number: flatNumber.trim() || null,
+            location_link: locationLink || null,
+            is_default: makeNewAddressDefault || savedAddresses.length === 0,
+          }),
+        });
+      } catch {
+        // Never block order placement if saving the address fails
+      }
+    }
+
     const result = await placeOrderAction({
       total_amount: cartTotal + deliveryCharge,
       delivery_charge: deliveryCharge,
@@ -477,6 +587,89 @@ export default function CheckoutPage() {
                 </span>
                 <h2 className="text-lg font-black text-[#1B2B22]">Delivery Details</h2>
               </div>
+
+              {/* Saved Addresses 1-Click Picker */}
+              {!addressesLoading && savedAddresses.length > 0 && (
+                <div className="bg-[#FAF6EE] border border-[#E5DAC3] rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-black text-[#174D32] flex items-center gap-2">
+                      <FontAwesomeIcon icon={faMapMarkerAlt} />
+                      <span>Select a Saved Address</span>
+                    </span>
+                    <Link
+                      href="/account?tab=addresses"
+                      className="text-[11px] font-black text-[#174D32] hover:underline uppercase tracking-wider"
+                    >
+                      Manage
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {savedAddresses.map((addr) => {
+                      const isSelected = selectedAddressId === addr.id;
+                      return (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => applySavedAddress(addr)}
+                          className={`text-left p-3.5 rounded-xl border-2 transition-all flex flex-col gap-1 cursor-pointer ${
+                            isSelected
+                              ? "border-[#174D32] bg-[#EEF6EE]/80 shadow-sm"
+                              : "border-[#E5DAC3] bg-white hover:border-[#174D32]/40"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-[#174D32] truncate">
+                                {addr.label}
+                              </span>
+                              {Boolean(addr.is_default) && (
+                                <span className="text-[9px] font-black uppercase bg-[#174D32] text-white px-2 py-0.5 rounded-full shrink-0">
+                                  Default
+                                </span>
+                              )}
+                            </div>
+                            {isSelected && (
+                              <FontAwesomeIcon icon={faCheckCircle} className="text-[#174D32] shrink-0 text-sm" />
+                            )}
+                          </div>
+                          <p className="text-xs font-black text-[#1B2B22] truncate">{addr.full_name}</p>
+                          <p className="text-[11px] font-bold text-gray-500">{addr.phone}</p>
+                          {addr.community && (
+                            <p className="text-[10px] font-black text-[#174D32] truncate">
+                              📍 {addr.community}
+                            </p>
+                          )}
+                          <p className="text-[11px] font-medium text-gray-600 line-clamp-2 leading-snug">
+                            {addr.address}
+                          </p>
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAddressId("new");
+                        setAddress("");
+                        setBlock("");
+                        setFlatNumber("");
+                        setLocationLink("");
+                        setSaveNewAddress(true);
+                        setMakeNewAddressDefault(false);
+                      }}
+                      className={`p-3.5 rounded-xl border-2 border-dashed flex items-center justify-center gap-2 text-xs font-black transition-all cursor-pointer min-h-[92px] ${
+                        selectedAddressId === "new"
+                          ? "border-[#174D32] bg-[#EEF6EE]/70 text-[#174D32]"
+                          : "border-[#D5C6A8] bg-white/70 text-gray-700 hover:border-[#174D32]/50 hover:text-[#174D32]"
+                      }`}
+                    >
+                      <FontAwesomeIcon icon={faPlus} />
+                      <span>Use a Different Address</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Fresh Meat Community & Delivery Date (Shown ONLY when cart has Fresh Meat items — NO RED ANYWHERE) */}
               {hasMeatItems && (
@@ -818,6 +1011,56 @@ export default function CheckoutPage() {
                   </div>
                 )}
               </div>
+
+              {/* Optional Save Address Toggle (shown when entering a new address) */}
+              {(selectedAddressId === "new" || savedAddresses.length === 0) && (
+                <div className="bg-[#FAF6EE] border border-[#E5DAC3] rounded-2xl p-4 space-y-3">
+                  <label className="flex items-center gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={saveNewAddress}
+                      onChange={(e) => setSaveNewAddress(e.target.checked)}
+                      className="w-4 h-4 accent-[#174D32]"
+                    />
+                    <span className="text-xs font-black text-[#1B2B22]">
+                      Save this address to my account for faster checkout
+                    </span>
+                  </label>
+
+                  {saveNewAddress && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {["Home", "Office", "Other"].map((lbl) => (
+                          <button
+                            key={lbl}
+                            type="button"
+                            onClick={() => setNewAddressLabel(lbl)}
+                            className={`px-3 py-1.5 rounded-lg text-[11px] font-black border transition-all cursor-pointer ${
+                              newAddressLabel === lbl
+                                ? "bg-[#174D32] border-[#174D32] text-white"
+                                : "bg-white border-[#E5DAC3] text-gray-700"
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
+
+                      {savedAddresses.length > 0 && (
+                        <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-gray-600">
+                          <input
+                            type="checkbox"
+                            checked={makeNewAddressDefault}
+                            onChange={(e) => setMakeNewAddressDefault(e.target.checked)}
+                            className="w-3.5 h-3.5 accent-[#174D32]"
+                          />
+                          <span>Set as default</span>
+                        </label>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Optional Packing Note */}
               <div className="space-y-1.5">

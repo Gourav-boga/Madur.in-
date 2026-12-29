@@ -80,6 +80,31 @@ async function ensureMeatDeliveryDatesTable() {
   }
 }
 
+async function ensureUserAddressesTable() {
+  try {
+    await mysql.query(`
+      CREATE TABLE IF NOT EXISTS \`user_addresses\` (
+        \`id\` INT AUTO_INCREMENT PRIMARY KEY,
+        \`user_email\` VARCHAR(255) NOT NULL,
+        \`label\` VARCHAR(60) NOT NULL DEFAULT 'Home',
+        \`full_name\` VARCHAR(255) NOT NULL,
+        \`phone\` VARCHAR(25) NOT NULL,
+        \`address\` TEXT NOT NULL,
+        \`community\` VARCHAR(255) DEFAULT NULL,
+        \`block\` VARCHAR(100) DEFAULT NULL,
+        \`flat_number\` VARCHAR(100) DEFAULT NULL,
+        \`location_link\` TEXT DEFAULT NULL,
+        \`is_default\` TINYINT(1) NOT NULL DEFAULT 0,
+        \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        \`updated_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX \`idx_user_addresses_email\` (\`user_email\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  } catch (err: any) {
+    console.warn('user_addresses table check skipped:', err?.message);
+  }
+}
+
 const STARTER_MEAT_CATEGORIES = [
   { id: 'meat-chicken', name: 'Chicken', image_url: '/categories/chicken.jpg', display_order: 1 },
   { id: 'meat-goat', name: 'Goat', image_url: '/categories/goat.jpg', display_order: 2 },
@@ -188,6 +213,7 @@ export async function ensureStorefrontSchema(): Promise<void> {
         ensureUploadedMediaTable(),
         ensureMeatLocationsTable(),
         ensureMeatDeliveryDatesTable(),
+        ensureUserAddressesTable(),
       ]);
 
       await Promise.all([

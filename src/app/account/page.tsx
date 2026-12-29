@@ -16,11 +16,14 @@ import {
   faSync,
   faTruck,
   faTimesCircle,
+  faMapMarkerAlt,
 } from "@fortawesome/free-solid-svg-icons";
 import { logoutAction } from "@/lib/actions/auth";
 import InvoiceModal from "@/components/common/InvoiceModal";
+import SavedAddressesSection from "@/components/account/SavedAddressesSection";
 import { getOrderStatusMeta } from "@/lib/orderStatus";
 import { formatDeliveryDateFriendly } from "@/lib/meatSchedule";
+import type { SavedAddress } from "@/lib/addresses";
 
 interface Order {
   id: string;
@@ -62,35 +65,48 @@ interface Delivery {
 function AccountContent() {
   const [user, setUser] = useState<any>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
 
-  const [mobileTab, setMobileTab] = useState<"profile" | "orders">(
-    tabParam === "orders" ? "orders" : "profile"
+  const [mobileTab, setMobileTab] = useState<"profile" | "orders" | "addresses">(
+    tabParam === "orders"
+      ? "orders"
+      : tabParam === "addresses"
+        ? "addresses"
+        : "profile"
   );
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [refreshingOrders, setRefreshingOrders] = useState(false);
 
-  // Sync mobile view when URL ?tab=orders or #orders changes
+  // Sync mobile view when URL ?tab=orders / ?tab=addresses or hash changes
   useEffect(() => {
-    const wantsOrders =
-      tabParam === "orders" ||
-      (typeof window !== "undefined" && window.location.hash === "#orders");
-    setMobileTab(wantsOrders ? "orders" : "profile");
+    const hash = typeof window !== "undefined" ? window.location.hash : "";
+    if (tabParam === "orders" || hash === "#orders") {
+      setMobileTab("orders");
+    } else if (tabParam === "addresses" || hash === "#addresses") {
+      setMobileTab("addresses");
+    } else {
+      setMobileTab("profile");
+    }
   }, [tabParam]);
 
-  // Smoothly scroll to #orders on desktop once loaded
+  // Smoothly scroll to #orders or #addresses on desktop once loaded
   useEffect(() => {
     if (isLoading) return;
-    const wantsOrders =
-      tabParam === "orders" ||
-      (typeof window !== "undefined" && window.location.hash === "#orders");
-    if (wantsOrders) {
-      const el = document.getElementById("orders");
+    const hash = typeof window !== "undefined" ? window.location.hash : "";
+    const targetId =
+      tabParam === "orders" || hash === "#orders"
+        ? "orders"
+        : tabParam === "addresses" || hash === "#addresses"
+          ? "addresses"
+          : null;
+    if (targetId) {
+      const el = document.getElementById(targetId);
       if (el) {
         setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
       }
@@ -126,6 +142,15 @@ function AccountContent() {
         if (orderRes.ok) {
           const orderData = await orderRes.json();
           if (Array.isArray(orderData)) setOrders(orderData);
+        }
+
+        const addrRes = await fetch("/api/addresses", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (addrRes.ok) {
+          const addrData = await addrRes.json();
+          if (Array.isArray(addrData)) setAddresses(addrData);
         }
 
         const subRes = await fetch(
@@ -180,6 +205,13 @@ function AccountContent() {
     setMobileTab("orders");
     router.push("/account?tab=orders", { scroll: false });
     const el = document.getElementById("orders");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const switchToAddresses = () => {
+    setMobileTab("addresses");
+    router.push("/account?tab=addresses", { scroll: false });
+    const el = document.getElementById("addresses");
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -241,41 +273,57 @@ function AccountContent() {
       <div className="max-w-4xl mx-auto z-10 relative">
         <div className="flex items-center justify-between gap-3 mb-4 md:mb-8 px-1 md:px-0">
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-black tracking-tighter">
-            {mobileTab === "orders" ? "My Orders" : "My Dashboard"}
+            {mobileTab === "orders"
+              ? "My Orders"
+              : mobileTab === "addresses"
+                ? "Saved Addresses"
+                : "My Dashboard"}
           </h1>
         </div>
 
-        {/* Mobile Tab Switcher: lets My Orders show Orders directly without Profile blocking it */}
-        <div className="grid grid-cols-2 gap-1.5 bg-white p-1.5 rounded-2xl border border-gray-200 shadow-sm mb-5 md:hidden">
+        {/* Mobile Tab Switcher */}
+        <div className="grid grid-cols-3 gap-1 bg-white p-1.5 rounded-2xl border border-gray-200 shadow-sm mb-5 md:hidden">
           <button
             type="button"
             onClick={switchToProfile}
-            className={`py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+            className={`py-2.5 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 ${
               mobileTab === "profile"
                 ? "bg-secondary text-white shadow"
                 : "text-gray-500"
             }`}
           >
-            <FontAwesomeIcon icon={faUser} />
+            <FontAwesomeIcon icon={faUser} className="text-[10px]" />
             <span>Profile</span>
           </button>
           <button
             type="button"
             onClick={switchToOrders}
-            className={`py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+            className={`py-2.5 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 ${
               mobileTab === "orders"
                 ? "bg-secondary text-white shadow"
                 : "text-gray-500"
             }`}
           >
-            <FontAwesomeIcon icon={faBoxOpen} />
-            <span>My Orders ({orders.length})</span>
+            <FontAwesomeIcon icon={faBoxOpen} className="text-[10px]" />
+            <span>Orders ({orders.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={switchToAddresses}
+            className={`py-2.5 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 ${
+              mobileTab === "addresses"
+                ? "bg-secondary text-white shadow"
+                : "text-gray-500"
+            }`}
+          >
+            <FontAwesomeIcon icon={faMapMarkerAlt} className="text-[10px]" />
+            <span>Address ({addresses.length})</span>
           </button>
         </div>
 
         <div className="flex flex-col md:flex-row gap-6 md:gap-8">
-          {/* Sidebar / Profile Card (hidden on mobile when viewing My Orders directly) */}
-          <div className={`md:w-1/3 ${mobileTab === "orders" ? "hidden md:block" : "block"}`}>
+          {/* Sidebar / Profile Card (hidden on mobile when viewing Orders or Addresses directly) */}
+          <div className={`md:w-1/3 ${mobileTab !== "profile" ? "hidden md:block" : "block"}`}>
             <div className="bg-white rounded-[2rem] p-6 md:p-8 shadow-xl border border-gray-100 md:sticky md:top-24">
               <div className="flex flex-col items-center text-center">
                 <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-accent text-primary flex items-center justify-center mb-5 shadow-inner ring-4 ring-primary/10">
@@ -299,6 +347,14 @@ function AccountContent() {
                   </button>
                   <button
                     type="button"
+                    onClick={switchToAddresses}
+                    className="w-full bg-accent/50 text-black border-2 border-transparent font-black py-3.5 md:py-4 rounded-xl hover:border-primary/20 hover:bg-white transition-all text-xs md:text-sm flex items-center justify-between px-5 md:px-6 group"
+                  >
+                    <span>Saved Addresses ({addresses.length})</span>
+                    <FontAwesomeIcon icon={faChevronRight} className="text-primary group-hover:translate-x-1 transition-transform" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleSignOut}
                     className="w-full bg-red-50 text-red-600 font-black py-3.5 md:py-4 rounded-xl hover:bg-red-500 hover:text-white transition-all text-xs md:text-sm flex items-center justify-center gap-3"
                   >
@@ -310,11 +366,26 @@ function AccountContent() {
             </div>
           </div>
 
-          {/* Main Content Area (on mobile when tab=orders, Orders appear FIRST at the top!) */}
+          {/* Main Content Area */}
           <div className={`md:w-2/3 ${mobileTab === "profile" ? "hidden md:block" : "block"}`}>
             <div className="bg-white rounded-[2rem] md:rounded-[2.5rem] p-5 sm:p-7 md:p-10 shadow-2xl border border-gray-100 flex flex-col gap-10">
-              {/* Order History FIRST on mobile/orders view */}
-              <div id="orders" className="scroll-mt-36">
+              {/* Saved Delivery Addresses */}
+              <div
+                id="addresses"
+                className={`scroll-mt-36 ${mobileTab === "orders" ? "hidden md:block" : "block"}`}
+              >
+                <SavedAddressesSection
+                  addresses={addresses}
+                  onAddressesChange={setAddresses}
+                  defaultName={user.name || ""}
+                />
+              </div>
+
+              {/* Order History */}
+              <div
+                id="orders"
+                className={`scroll-mt-36 ${mobileTab === "addresses" ? "hidden md:block" : "block"}`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-5 md:mb-8 pb-4 md:pb-6 border-b border-gray-100">
                   <div className="flex items-center gap-3 md:gap-4">
                     <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-accent flex items-center justify-center text-primary shadow-inner shrink-0">
