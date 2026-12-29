@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheckCircle, faArrowRight, faShoppingBag } from "@fortawesome/free-solid-svg-icons";
-import { sendWhatsAppNotification } from "@/lib/whatsappUtil";
+import { buildWhatsAppUrl, sendWhatsAppNotification } from "@/lib/whatsappUtil";
 
 interface SavedSuccessOrder {
   orderId: string;
@@ -42,14 +42,23 @@ function SuccessContent() {
   }, []);
 
   useEffect(() => {
-    if (savedOrder?.whatsappMessage && !autoSent) {
-      setAutoSent(true);
-      const timer = setTimeout(() => {
-        sendWhatsAppNotification(savedOrder.whatsappMessage);
-      }, 900);
-      return () => clearTimeout(timer);
+    if (!savedOrder?.whatsappMessage || autoSent) return;
+    const sentKey = `madur_wa_sent_${savedOrder.orderId || urlOrderId}`;
+    try {
+      if (sessionStorage.getItem(sentKey) === "1") {
+        setAutoSent(true);
+        return;
+      }
+      sessionStorage.setItem(sentKey, "1");
+    } catch {
+      // ignore storage errors
     }
-  }, [savedOrder, autoSent]);
+    setAutoSent(true);
+    const timer = setTimeout(() => {
+      sendWhatsAppNotification(savedOrder.whatsappMessage, true);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [savedOrder, autoSent, urlOrderId]);
 
   const orderId = savedOrder?.orderId || urlOrderId;
 
@@ -98,13 +107,19 @@ function SuccessContent() {
 
         <div className="space-y-3 pt-2">
           {savedOrder?.whatsappMessage && (
-            <button
-              type="button"
-              onClick={() => sendWhatsAppNotification(savedOrder.whatsappMessage)}
-              className="w-full bg-[#25D366] hover:opacity-95 text-white font-black py-4 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-3 text-xs sm:text-sm uppercase tracking-widest"
-            >
-              Confirm on WhatsApp
-            </button>
+            <>
+              <p className="text-[11px] font-bold text-[#174D32]">
+                Redirecting you to WhatsApp to confirm your order...
+              </p>
+              <a
+                href={buildWhatsAppUrl(savedOrder.whatsappMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-[#25D366] hover:opacity-95 text-white font-black py-4 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-3 text-xs sm:text-sm uppercase tracking-widest"
+              >
+                Confirm on WhatsApp
+              </a>
+            </>
           )}
 
           <Link

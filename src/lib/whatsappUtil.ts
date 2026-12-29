@@ -38,9 +38,22 @@ export const formatOrderWhatsAppMessage = (
   return `${title}\n\n*Order/Sub ID:* #${orderId}\n\n*Customer Details:*\n- Name: ${customerData.name}\n- Phone: ${customerData.phone}\n- Email: ${customerData.email || 'Not provided'}${communityLine}${meatDateLine}${blockFlatLine}\n\n*Delivery Address:*\n${customerData.address}${noteLine}\n\n*Location:* ${customerData.location || 'Not provided'}\n\n*Items:*\n${itemDetails}\n\n${paymentText}\n\nThank you for shopping with MADUR.IN!`;
 };
 
-export const sendWhatsAppNotification = (message: string) => {
-  const url = `https://wa.me/${BUSINESS_WHATSAPP}?text=${encodeURIComponent(message)}`;
+export const buildWhatsAppUrl = (message: string) => {
+  return `https://wa.me/${BUSINESS_WHATSAPP}?text=${encodeURIComponent(message)}`;
+};
+
+export const sendWhatsAppNotification = (
+  message: string,
+  fallbackSameTab: boolean = true
+) => {
+  const url = buildWhatsAppUrl(message);
   if (typeof window !== "undefined") {
-    window.open(url, '_blank');
+    const popup = window.open(url, "_blank", "noopener,noreferrer");
+    if (
+      fallbackSameTab &&
+      (!popup || popup.closed || typeof popup.closed === "undefined")
+    ) {
+      window.location.href = url;
+    }
   }
 };

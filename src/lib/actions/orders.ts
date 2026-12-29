@@ -168,6 +168,24 @@ export async function placeOrderAction(orderData: {
       });
     }
 
+    // 4. Send Admin email alert immediately for COD orders (Online orders send after Razorpay verify)
+    if (
+      orderData.payment_method === "Cash on Delivery" ||
+      orderData.payment_method.toLowerCase() === "cod"
+    ) {
+      try {
+        const { sendAdminOrderNotification } = await import("@/lib/emailUtil");
+        await sendAdminOrderNotification(orderId.toString(), "order", {
+          customer_name: orderData.customer_name,
+          customer_phone: orderData.customer_phone,
+          shipping_address: formattedShippingAddress,
+          total_amount: orderData.total_amount,
+        });
+      } catch (e) {
+        console.warn("COD admin email alert skipped:", e);
+      }
+    }
+
     return { success: true, orderId: orderId.toString() };
   } catch (error: any) {
     console.error("Place order action error:", error);
