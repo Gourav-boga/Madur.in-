@@ -102,21 +102,21 @@ export default function AdminReviewsPage() {
   if (!isAuthorized) return <div className="min-h-screen bg-accent/30"></div>;
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8 text-[#222222]">
+    <div className="p-3.5 sm:p-6 md:p-8 text-[#222222]">
       <div className="container mx-auto max-w-5xl">
-        <div className="flex items-center justify-between mb-12">
-          <div className="flex items-center gap-6">
-            <Link href="/admin" className="w-12 h-12 rounded-2xl bg-white border border-gray-100 flex items-center justify-center hover:bg-gray-50 shadow-lg transition-all">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6 md:mb-10">
+          <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+            <Link href="/admin" className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white border border-gray-100 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all shrink-0 lg:hidden">
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <div>
-              <h1 className="text-4xl font-black tracking-tighter">Review Board</h1>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tighter">Review Board</h1>
               <p className="text-gray-500 font-bold uppercase text-[10px] tracking-widest mt-1">Manage Customer Feedback</p>
             </div>
           </div>
           <button 
             onClick={handleAddNew}
-            className="bg-primary text-black font-black px-8 py-4 rounded-2xl shadow-xl hover:opacity-90 transition-all flex items-center gap-2"
+            className="bg-primary text-black font-black px-5 sm:px-8 py-3 sm:py-4 rounded-2xl shadow-xl hover:opacity-90 transition-all flex items-center gap-2 text-xs sm:text-sm"
           >
             <FontAwesomeIcon icon={faPlus} />
             Add Review
@@ -128,14 +128,14 @@ export default function AdminReviewsPage() {
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 md:gap-8">
             {reviews.length === 0 ? (
-               <div className="col-span-full bg-white p-20 rounded-[3rem] text-center border-2 border-dashed border-gray-200">
+               <div className="col-span-full bg-white p-10 sm:p-20 rounded-3xl md:rounded-[3rem] text-center border-2 border-dashed border-gray-200">
                   <FontAwesomeIcon icon={faQuoteLeft} className="text-5xl text-gray-100 mb-4" />
                   <p className="text-gray-400 font-bold italic">No reviews yet. Add your first customer feedback!</p>
                </div>
             ) : reviews.map((review) => (
-              <div key={review.id} className="bg-white p-8 rounded-[2.5rem] shadow-xl border border-gray-100 relative group">
+              <div key={review.id} className="bg-white p-5 sm:p-8 rounded-3xl md:rounded-[2.5rem] shadow-xl border border-gray-100 relative group">
                 <div className="flex gap-1 mb-4">
                   {[...Array(5)].map((_, i) => (
                     <FontAwesomeIcon 
@@ -145,24 +145,26 @@ export default function AdminReviewsPage() {
                     />
                   ))}
                 </div>
-                <p className="text-base font-bold italic mb-6 leading-relaxed">"{review.comment}"</p>
-                <div className="flex items-center justify-between">
-                   <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-secondary font-black text-xs">
+                <p className="text-sm sm:text-base font-bold italic mb-5 sm:mb-6 leading-relaxed break-words">"{review.comment}"</p>
+                <div className="flex items-center justify-between gap-2">
+                   <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-secondary font-black text-xs shrink-0">
                          {review.customer_name?.charAt(0) || "U"}
                       </div>
-                      <span className="font-black text-sm">— {review.customer_name}</span>
+                      <span className="font-black text-sm truncate">— {review.customer_name}</span>
                    </div>
-                   <div className="flex gap-2">
+                   <div className="flex gap-2 shrink-0">
                      <button 
                        onClick={() => handleEdit(review)}
-                       className="w-10 h-10 rounded-xl bg-accent text-primary flex items-center justify-center hover:bg-primary hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                       className="w-10 h-10 rounded-xl bg-accent text-primary flex items-center justify-center hover:bg-primary hover:text-white transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                       aria-label="Edit review"
                      >
                        <FontAwesomeIcon icon={faEdit} size="sm" />
                      </button>
                      <button 
                        onClick={() => handleDelete(review.id)}
-                       className="w-10 h-10 rounded-xl bg-red-50 text-red-400 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                       className="w-10 h-10 rounded-xl bg-red-50 text-red-500 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                       aria-label="Delete review"
                      >
                        <FontAwesomeIcon icon={faTrash} size="sm" />
                      </button>
@@ -175,8 +177,8 @@ export default function AdminReviewsPage() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-[3rem] p-10 max-w-lg w-full shadow-2xl animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4">
+          <div className="bg-white rounded-3xl md:rounded-[3rem] p-5 sm:p-8 md:p-10 max-w-lg w-full shadow-2xl animate-in zoom-in-95 max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-black mb-6">{editingReviewId ? "Edit Review" : "Add Customer Review"}</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>

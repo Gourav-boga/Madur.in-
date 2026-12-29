@@ -352,31 +352,31 @@ export default function AdminProductsPage() {
   const anyUploading = uploadingImage || uploadingGallery || uploadingVideo;
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8">
+    <div className="p-3.5 sm:p-6 md:p-8">
       <div className="container mx-auto">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-4">
-            <Link href="/admin" className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-6 md:mb-8">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <Link href="/admin" className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors shadow-sm shrink-0 lg:hidden">
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <div>
-              <h1 className="text-3xl font-black">Manage Products</h1>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mt-0.5">
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-black">Manage Products</h1>
+              <p className="text-[11px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider mt-0.5">
                 Fresh Farm · Fresh Meat · Current Running · Images &amp; Video
               </p>
             </div>
           </div>
           <button
             onClick={() => openModal()}
-            className="bg-primary text-black font-black px-6 py-3 rounded-xl shadow-lg hover:opacity-90 transition-all flex items-center gap-2 active:scale-95"
+            className="bg-primary text-black font-black px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl shadow-lg hover:opacity-90 transition-all flex items-center gap-2 active:scale-95 text-xs sm:text-sm"
           >
             <FontAwesomeIcon icon={faPlus} />
             Add Product
           </button>
         </div>
 
-        <div className="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
-          <div className="p-6 md:p-8 border-b flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+        <div className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
+          <div className="p-4 sm:p-6 md:p-8 border-b flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 sm:gap-4">
             <div className="relative w-full lg:w-96">
               <FontAwesomeIcon icon={faSearch} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
@@ -410,7 +410,103 @@ export default function AdminProductsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Product Cards */}
+          <div className="md:hidden divide-y divide-gray-100">
+            {isLoading ? (
+              <div className="py-16 text-center text-gray-400 font-bold text-sm">Loading products...</div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="py-16 text-center text-gray-400 font-bold text-sm">No products found.</div>
+            ) : (
+              filteredProducts.map((product) => {
+                const sec = product.section_tag || (product.vertical === "meat" ? "meat_new" : "running");
+                return (
+                  <div key={product.id} className="p-4 space-y-3">
+                    <div className="flex items-start gap-3">
+                      <div className="relative w-14 h-14 rounded-xl overflow-hidden shadow-sm shrink-0 bg-accent/20">
+                        {product.image_url ? (
+                          <Image src={normalizeImageUrl(product.image_url)} alt={product.name} fill className="object-cover" unoptimized />
+                        ) : (
+                          <FontAwesomeIcon icon={faBox} className="absolute inset-0 m-auto text-gray-300" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-black text-sm text-gray-900 leading-snug break-words">
+                            {product.name}
+                            {product.is_popular && <FontAwesomeIcon icon={faStar} className="text-yellow-400 text-[10px] ml-1.5" />}
+                          </p>
+                          <div className="text-right shrink-0">
+                            <div className="font-black text-primary text-base leading-none">₹{product.price}</div>
+                            {product.original_price && product.original_price > product.price && (
+                              <span className="line-through text-[11px] text-gray-400 font-bold">₹{product.original_price}</span>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-xs text-gray-500 font-semibold mt-1 break-words">{product.unit}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      <span
+                        className={`text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider ${
+                          sec === "meat_new"
+                            ? "bg-rose-50 text-rose-700"
+                            : sec === "farm_new"
+                              ? "bg-emerald-50 text-secondary"
+                              : "bg-amber-50 text-amber-800"
+                        }`}
+                      >
+                        {sec === "meat_new" ? "Fresh Meat" : sec === "farm_new" ? "Fresh Farm" : "Running"}
+                      </span>
+                      {product.categories?.name && (
+                        <span className="bg-secondary/10 text-secondary font-bold text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider">
+                          {product.categories.name}
+                        </span>
+                      )}
+                      <span
+                        className={`font-black text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider ${
+                          product.is_out_of_stock ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600"
+                        }`}
+                      >
+                        {product.is_out_of_stock ? "Out of Stock" : "In Stock"}
+                      </span>
+                      <span className="bg-gray-100 text-gray-700 font-black text-[10px] px-2.5 py-1 rounded-full">
+                        {1 + (product.gallery_urls?.length || 0)} Img
+                      </span>
+                      {product.video_url && (
+                        <span className="bg-emerald-50 text-secondary font-black text-[10px] px-2.5 py-1 rounded-full flex items-center gap-1">
+                          <FontAwesomeIcon icon={faVideo} />
+                          Video
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => openModal(product)}
+                        className="h-9 rounded-xl bg-blue-50 text-blue-700 font-black text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <FontAwesomeIcon icon={faEdit} />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(product.id)}
+                        className="h-9 rounded-xl bg-red-50 text-red-600 font-black text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <FontAwesomeIcon icon={faTrash} />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-accent/50 text-gray-500 text-xs font-black uppercase tracking-widest">
@@ -530,9 +626,9 @@ export default function AdminProductsPage() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden">
-          <div className="bg-white rounded-[2rem] md:rounded-[3rem] max-w-3xl w-full shadow-2xl animate-in zoom-in-95 duration-200 relative flex flex-col max-h-[90vh]">
-            <div className="overflow-y-auto p-6 md:p-10 scrollbar-hide">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-hidden">
+          <div className="bg-white rounded-3xl md:rounded-[3rem] max-w-3xl w-full shadow-2xl animate-in zoom-in-95 duration-200 relative flex flex-col max-h-[90vh]">
+            <div className="overflow-y-auto p-4 sm:p-6 md:p-10 scrollbar-hide">
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="absolute top-6 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:text-red-500 transition-all z-20"
@@ -847,8 +943,8 @@ export default function AdminProductsPage() {
                 {/* Primary Image */}
                 <div className="space-y-2">
                   <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Main Product Image</label>
-                  <div className="flex items-center gap-4">
-                    <div className="relative w-28 h-28 rounded-2xl bg-accent/50 flex items-center justify-center overflow-hidden border-2 border-dashed border-gray-200 shrink-0">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+                    <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-accent/50 flex items-center justify-center overflow-hidden border-2 border-dashed border-gray-200 shrink-0 mx-auto sm:mx-0">
                       {formData.image_url ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img src={formData.image_url} alt="Preview" className="w-full h-full object-cover" />

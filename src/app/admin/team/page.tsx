@@ -126,16 +126,16 @@ export default function AdminTeamPage() {
   if (!isAuthorized) return <div className="min-h-screen bg-accent/30"></div>;
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8 text-[#222222]">
+    <div className="p-3.5 sm:p-6 md:p-8 text-[#222222]">
       <div className="container mx-auto max-w-5xl">
-        <div className="flex items-center justify-between mb-12">
-          <div className="flex items-center gap-6">
-            <Link href="/admin" className="w-12 h-12 rounded-2xl bg-white border border-gray-100 flex items-center justify-center hover:bg-gray-50 shadow-lg transition-all">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6 md:mb-10">
+          <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+            <Link href="/admin" className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white border border-gray-100 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all shrink-0 lg:hidden">
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <div>
-              <h1 className="text-4xl font-black tracking-tighter">Team Manager</h1>
-              <p className="text-gray-500 font-bold uppercase text-[10px] tracking-widest mt-1">Founders & Leadership</p>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tighter">Team Manager</h1>
+              <p className="text-gray-500 font-bold uppercase text-[10px] tracking-widest mt-1">Founders &amp; Leadership</p>
             </div>
           </div>
           <button 
@@ -144,7 +144,7 @@ export default function AdminTeamPage() {
               setFormData({ name: "", role: "", bio: "", image_url: "", is_founder: false, display_order: 0 });
               setIsModalOpen(true);
             }}
-            className="bg-primary text-black font-black px-8 py-4 rounded-2xl shadow-xl hover:opacity-90 transition-all flex items-center gap-2"
+            className="bg-primary text-black font-black px-5 sm:px-8 py-3 sm:py-4 rounded-2xl shadow-xl hover:opacity-90 transition-all flex items-center gap-2 text-xs sm:text-sm"
           >
             <FontAwesomeIcon icon={faPlus} />
             Add Member
@@ -156,15 +156,15 @@ export default function AdminTeamPage() {
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:gap-6">
             {members.length === 0 ? (
-               <div className="bg-white p-20 rounded-[3rem] text-center border-2 border-dashed border-gray-200">
+               <div className="bg-white p-10 sm:p-20 rounded-3xl md:rounded-[3rem] text-center border-2 border-dashed border-gray-200">
                   <FontAwesomeIcon icon={faUserTie} className="text-5xl text-gray-100 mb-4" />
                   <p className="text-gray-400 font-bold italic">No team members yet. Add your founders!</p>
                </div>
             ) : members.map((member) => (
-              <div key={member.id} className={`bg-white p-6 rounded-[2.5rem] shadow-xl border-l-8 ${member.is_founder ? 'border-primary' : 'border-secondary'} flex flex-col md:flex-row items-center gap-8 group transition-all`}>
-                <div className="w-32 h-32 relative rounded-3xl overflow-hidden bg-accent shrink-0 shadow-lg">
+              <div key={member.id} className={`bg-white p-5 sm:p-6 rounded-3xl md:rounded-[2.5rem] shadow-xl border-l-8 ${member.is_founder ? 'border-primary' : 'border-secondary'} flex flex-col md:flex-row items-center gap-5 sm:gap-8 group transition-all`}>
+                <div className="w-28 h-28 sm:w-32 sm:h-32 relative rounded-3xl overflow-hidden bg-accent shrink-0 shadow-lg">
                    {member.image_url ? (
                      <Image src={member.image_url} alt={member.name} fill className="object-cover" unoptimized />
                    ) : (
@@ -174,25 +174,27 @@ export default function AdminTeamPage() {
                    )}
                 </div>
                 
-                <div className="flex-1 text-center md:text-left">
+                <div className="flex-1 text-center md:text-left min-w-0">
                    <div className="flex items-center gap-3 justify-center md:justify-start mb-1">
-                      <h3 className="text-2xl font-black">{member.name}</h3>
-                      {member.is_founder && <FontAwesomeIcon icon={faCrown} className="text-primary text-sm" />}
+                      <h3 className="text-xl sm:text-2xl font-black break-words">{member.name}</h3>
+                      {member.is_founder && <FontAwesomeIcon icon={faCrown} className="text-primary text-sm shrink-0" />}
                    </div>
                    <p className="text-primary font-black uppercase text-[10px] tracking-[0.2em] mb-3">{member.role}</p>
-                   <p className="text-gray-500 text-sm font-medium leading-relaxed max-w-2xl">{member.bio}</p>
+                   <p className="text-gray-500 text-sm font-medium leading-relaxed max-w-2xl break-words">{member.bio}</p>
                 </div>
 
-                <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0">
                    <button 
                      onClick={() => handleEdit(member)}
-                     className="w-12 h-12 rounded-2xl bg-accent text-gray-600 flex items-center justify-center hover:bg-primary hover:text-black transition-all"
+                     className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-accent text-gray-600 flex items-center justify-center hover:bg-primary hover:text-black transition-all"
+                     aria-label="Edit team member"
                    >
                      <FontAwesomeIcon icon={faEdit} />
                    </button>
                    <button 
                      onClick={() => handleDelete(member.id)}
-                     className="w-12 h-12 rounded-2xl bg-red-50 text-red-400 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all"
+                     className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all"
+                     aria-label="Delete team member"
                    >
                      <FontAwesomeIcon icon={faTrash} />
                    </button>
@@ -204,8 +206,8 @@ export default function AdminTeamPage() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-[3rem] p-10 max-w-2xl w-full shadow-2xl animate-in zoom-in-95 my-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl md:rounded-[3rem] p-5 sm:p-8 md:p-10 max-w-2xl w-full shadow-2xl animate-in zoom-in-95 my-4 max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-black mb-8">{editingId ? "Edit Member" : "Add Team Member"}</h2>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -237,8 +239,8 @@ export default function AdminTeamPage() {
                 />
               </div>
 
-              <div className="flex items-center gap-8 p-6 bg-accent/30 rounded-3xl border border-dashed border-gray-200">
-                 <div className="w-24 h-24 relative rounded-2xl overflow-hidden bg-white shrink-0 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-4 sm:p-6 bg-accent/30 rounded-3xl border border-dashed border-gray-200">
+                 <div className="w-24 h-24 relative rounded-2xl overflow-hidden bg-white shrink-0 shadow-sm mx-auto sm:mx-0">
                     {formData.image_url ? (
                        <Image src={formData.image_url} alt="Preview" fill className="object-cover" unoptimized />
                     ) : (

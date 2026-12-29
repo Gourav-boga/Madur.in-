@@ -239,19 +239,19 @@ export default function AdminMeatLocationsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8 text-black">
-      <div className="container mx-auto max-w-5xl space-y-6">
+    <div className="p-3.5 sm:p-6 md:p-8 text-black">
+      <div className="container mx-auto max-w-5xl space-y-5 sm:space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <Link
               href="/admin"
-              className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm shrink-0 lg:hidden"
             >
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-black text-black">
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-black">
                 Fresh Meat Delivery Locations
               </h1>
               <p className="text-xs md:text-sm font-bold text-gray-500">
@@ -282,7 +282,7 @@ export default function AdminMeatLocationsPage() {
         {/* Unlisted Community WhatsApp Help Message */}
         <form
           onSubmit={handleSaveUnlistedMsg}
-          className="bg-[#FAF6EE] rounded-[2rem] shadow-sm border border-[#E5DAC3] p-6 md:p-8 space-y-3"
+          className="bg-[#FAF6EE] rounded-3xl md:rounded-[2rem] shadow-sm border border-[#E5DAC3] p-4 sm:p-6 md:p-8 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -324,7 +324,7 @@ export default function AdminMeatLocationsPage() {
         {/* Add Single Community Card */}
         <form
           onSubmit={handleAddSingle}
-          className="bg-white rounded-[2rem] shadow-sm border border-gray-100 p-6 md:p-8 space-y-4"
+          className="bg-white rounded-3xl md:rounded-[2rem] shadow-sm border border-gray-100 p-4 sm:p-6 md:p-8 space-y-4"
         >
           <div className="flex items-center gap-2">
             <span className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
@@ -440,14 +440,14 @@ export default function AdminMeatLocationsPage() {
                       <FontAwesomeIcon icon={faMapMarkerAlt} />
                     </span>
                     <div className="min-w-0">
-                      <p className="font-black text-sm text-gray-900 truncate">{loc.name}</p>
+                      <p className="font-black text-sm text-gray-900 break-words">{loc.name}</p>
                       <p className="text-xs font-bold text-gray-400">
                         {loc.area ? `${loc.area} · ` : ""}Order #{loc.display_order || 0}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => handleToggleActive(loc)}

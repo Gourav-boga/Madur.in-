@@ -200,46 +200,132 @@ export default function AdminSubscriptionsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8">
+    <div className="p-3.5 sm:p-6 md:p-8">
       <div className="container mx-auto max-w-7xl">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-            <Link href="/admin" className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all duration-300">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-6 md:mb-8">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <Link href="/admin" className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all duration-300 shrink-0 lg:hidden">
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <div>
-              <h1 className="text-3xl font-black text-black">Subscription Board</h1>
-              <p className="text-gray-500 font-bold text-sm uppercase tracking-widest">Active Date: {new Date(selectedDate).toDateString()}</p>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-black">Subscription Board</h1>
+              <p className="text-gray-500 font-bold text-[11px] sm:text-xs md:text-sm uppercase tracking-wider sm:tracking-widest truncate">Active Date: {new Date(selectedDate).toDateString()}</p>
             </div>
           </div>
           <button
             onClick={() => setIsModalOpen(true)}
-            className="bg-primary text-black font-black px-6 py-3 rounded-xl shadow-lg hover:opacity-90 transition-all flex items-center gap-2"
+            className="bg-primary text-black font-black px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm shrink-0"
           >
             <FontAwesomeIcon icon={faUserPlus} />
             New Subscriber
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-8">
-          <div className="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
-            <div className="p-8 border-b bg-primary/5 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="grid grid-cols-1 gap-6 md:gap-8">
+          <div className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
+            <div className="p-4 sm:p-6 md:p-8 border-b bg-primary/5 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 sm:gap-4">
               <div>
-                <h3 className="text-xl font-black text-black">Active Subscribers & Daily Tracking</h3>
-                <p className="text-sm text-gray-400 font-bold mt-1 uppercase tracking-widest">Mark delivery status for {new Date(selectedDate).toLocaleDateString()}</p>
+                <h3 className="text-lg sm:text-xl font-black text-black">Active Subscribers &amp; Daily Tracking</h3>
+                <p className="text-xs sm:text-sm text-gray-400 font-bold mt-1 uppercase tracking-wider sm:tracking-widest">Mark delivery status for {new Date(selectedDate).toLocaleDateString()}</p>
               </div>
-              <div className="flex items-center gap-3 bg-white p-2 rounded-2xl shadow-sm border border-gray-100">
-                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Change Date:</span>
+              <div className="flex items-center gap-2 sm:gap-3 bg-white p-2 rounded-2xl shadow-sm border border-gray-100 w-full sm:w-auto">
+                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2 shrink-0">Date:</span>
                  <input 
                    type="date" 
-                   className="bg-accent/50 border-none rounded-xl py-2 px-4 font-bold outline-none focus:ring-2 ring-primary/20 text-sm cursor-pointer"
+                   className="bg-accent/50 border-none rounded-xl py-2 px-3 sm:px-4 font-bold outline-none focus:ring-2 ring-primary/20 text-xs sm:text-sm cursor-pointer flex-1 min-w-0"
                    value={selectedDate}
                    onChange={(e) => setSelectedDate(e.target.value)}
                  />
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Subscriber Cards */}
+            <div className="md:hidden divide-y divide-gray-100 text-black">
+              {(!Array.isArray(subscriptions) || subscriptions.length === 0) ? (
+                <div className="px-4 py-16 text-center text-gray-400 font-bold text-sm">No active subscribers found.</div>
+              ) : subscriptions.map((sub) => {
+                const isDelivered = Array.isArray(deliveriesToday) && deliveriesToday.some((d) => d.subscription_id === sub.id);
+                return (
+                  <div key={sub.id} className={`p-4 space-y-3 ${isDelivered ? "bg-green-50/40" : ""}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <Link href={`/admin/subscriptions/${sub.id}`} className="min-w-0 flex-1">
+                        <p className="font-black text-sm text-gray-900 uppercase tracking-tight truncate">{sub.customer_name}</p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span className="text-[11px] text-primary font-black uppercase">
+                            {(sub.quantity ?? 1) >= 1 ? `${sub.quantity ?? 1} L` : `${Math.round((sub.quantity ?? 1) * 1000)} ml`}
+                          </span>
+                          <span className="text-[10px] text-gray-400">•</span>
+                          <span className="text-[11px] text-secondary font-black uppercase">Fresh Milk</span>
+                        </div>
+                        <p className="text-xs text-gray-500 font-bold mt-0.5">{sub.customer_phone}</p>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => toggleDelivery(sub.id)}
+                        className={`h-10 px-3 rounded-xl flex items-center justify-center gap-1.5 font-black text-[11px] uppercase tracking-wider shrink-0 transition-all shadow-sm ${
+                          isDelivered
+                            ? "bg-green-500 text-white"
+                            : "bg-white text-gray-700 border border-gray-200"
+                        }`}
+                      >
+                        <FontAwesomeIcon icon={isDelivered ? faCheck : faClock} />
+                        {isDelivered ? "Done" : "Mark"}
+                      </button>
+                    </div>
+
+                    {(sub.location_link || sub.payment_screenshot_url) && (
+                      <div className="flex items-center gap-3">
+                        {sub.location_link && (
+                          <a href={sub.location_link} target="_blank" rel="noopener noreferrer" className="text-secondary bg-emerald-50 px-3 py-1.5 rounded-lg font-black text-[11px]">
+                            Open Maps
+                          </a>
+                        )}
+                        {sub.payment_screenshot_url && (
+                          <Link href={sub.payment_screenshot_url} target="_blank" className="flex items-center gap-2 text-[11px] font-bold text-gray-600 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-200">
+                            <div className="relative w-6 h-6 rounded overflow-hidden shrink-0">
+                              <Image src={sub.payment_screenshot_url} alt="Payment" fill className="object-cover" />
+                            </div>
+                            Payment Proof
+                          </Link>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const message = `*Subscription details :*\n*Client:* ${sub.customer_name}\n*Phone:* ${sub.customer_phone}\n*Quantity:* ${sub.quantity ?? 1} L\n*Address:* ${sub.address}\n*Location:* ${sub.location_link || "Not provided"}\n*Subscription Link:* ${window.location.origin}/admin/subscriptions/${sub.id}`;
+                          window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
+                        }}
+                        className="flex-1 h-9 rounded-xl bg-green-50 text-green-700 font-black text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 fill-current" viewBox="0 0 448 512"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-5.5-2.8-23.4-8.6-44.5-27.4-16.4-14.6-27.4-32.8-30.7-38.4-3.2-5.5-.3-8.5 2.5-11.2 2.5-2.5 5.5-6.5 8.3-9.7 2.8-3.3 3.8-5.7 5.7-9.4 1.9-3.7 1-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 13.2 5.8 23.5 9.2 31.5 11.8 13.3 4.2 25.4 3.6 35 2.2 10.7-1.5 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z" /></svg>
+                        WhatsApp
+                      </button>
+                      <Link
+                        href={`/admin/subscriptions/${sub.id}`}
+                        className="flex-1 h-9 rounded-xl bg-[#174D32] text-white font-black text-xs flex items-center justify-center gap-1"
+                      >
+                        Account
+                        <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => deleteSubscriber(sub.id, sub.customer_name)}
+                        className="w-9 h-9 rounded-xl bg-red-50 text-red-500 flex items-center justify-center shrink-0"
+                        title="Delete customer"
+                      >
+                        <FontAwesomeIcon icon={faTrash} size="sm" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
                   <tr className="bg-accent/50 text-gray-500 text-[10px] font-black uppercase tracking-[0.2em]">
@@ -343,8 +429,8 @@ export default function AdminSubscriptionsPage() {
 
       {/* Add Subscription Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-[3rem] p-10 max-w-lg w-full shadow-2xl animate-in zoom-in-95 my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl md:rounded-[3rem] p-5 sm:p-8 md:p-10 max-w-lg w-full shadow-2xl animate-in zoom-in-95 my-4 sm:my-8 max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-black mb-6 text-black">New Subscription</h2>
             <form onSubmit={handleAddSubscription} className="space-y-4">
               <div>
@@ -364,7 +450,7 @@ export default function AdminSubscriptionsPage() {
                   onChange={e => setFormData({ ...formData, customer_email: e.target.value })}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Phone</label>
                   <input required

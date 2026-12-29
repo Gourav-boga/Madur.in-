@@ -184,51 +184,51 @@ export default function AdminOrdersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8 text-black">
-      <div className="container mx-auto max-w-7xl space-y-6">
+    <div className="p-3.5 sm:p-6 md:p-8 text-black">
+      <div className="container mx-auto max-w-7xl space-y-5 sm:space-y-6">
         {/* Top Header + Export Buttons */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             <Link
               href="/admin"
-              className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm shrink-0 lg:hidden"
             >
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-black text-black">Order Management</h1>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-black">Order Management</h1>
+              <p className="text-[11px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider sm:tracking-widest">
                 Day-wise orders, repeat-customer clarity, WhatsApp redirects &amp; Excel/PDF exports
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleExcelDownload}
               disabled={filteredOrders.length === 0 || isExportingExcel}
-              className="bg-[#174D32] text-white font-black px-4 py-3 rounded-xl shadow hover:opacity-90 transition-all text-xs uppercase tracking-wider flex items-center gap-2 disabled:opacity-40 cursor-pointer"
+              className="bg-[#174D32] text-white font-black px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl shadow hover:opacity-90 transition-all text-[11px] sm:text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-40 cursor-pointer"
             >
               <FontAwesomeIcon icon={faFileExcel} />
-              <span>{isExportingExcel ? "Exporting..." : `Download Excel (${filteredOrders.length})`}</span>
+              <span className="truncate">{isExportingExcel ? "Exporting..." : `Excel (${filteredOrders.length})`}</span>
             </button>
 
             <button
               type="button"
               onClick={handlePdfDownload}
               disabled={filteredOrders.length === 0 || isExportingPdf}
-              className="bg-black text-white font-black px-4 py-3 rounded-xl shadow hover:bg-gray-800 transition-all text-xs uppercase tracking-wider flex items-center gap-2 disabled:opacity-40 cursor-pointer"
+              className="bg-black text-white font-black px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl shadow hover:bg-gray-800 transition-all text-[11px] sm:text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-40 cursor-pointer"
             >
               <FontAwesomeIcon icon={faFilePdf} />
-              <span>{isExportingPdf ? "Generating PDF..." : `Download All PDF (${filteredOrders.length})`}</span>
+              <span className="truncate">{isExportingPdf ? "Generating..." : `PDF (${filteredOrders.length})`}</span>
             </button>
           </div>
         </div>
 
         {/* Day-Wise Filter & Search Controls */}
-        <div className="bg-white rounded-[2rem] p-5 md:p-6 shadow-sm border border-gray-100 space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="bg-white rounded-3xl md:rounded-[2rem] p-4 sm:p-5 md:p-6 shadow-sm border border-gray-100 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
             {/* Mode Switch: Order Date vs Meat Delivery Date */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-widest text-gray-400 mr-1">
@@ -270,7 +270,7 @@ export default function AdminOrdersPage() {
                     key={pill.key}
                     type="button"
                     onClick={() => setSelectedDay(pill.key)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all border ${
+                    className={`px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all border ${
                       selectedDay === pill.key
                         ? "bg-secondary text-white border-secondary shadow-sm"
                         : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100"
@@ -283,18 +283,18 @@ export default function AdminOrdersPage() {
             </div>
 
             {/* Custom Date Picker + Search */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
-                <FontAwesomeIcon icon={faCalendarAlt} className="text-secondary text-xs" />
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 w-full sm:w-auto">
+                <FontAwesomeIcon icon={faCalendarAlt} className="text-secondary text-xs shrink-0" />
                 <input
                   type="date"
                   value={selectedDay === "all" ? "" : selectedDay}
                   onChange={(e) => setSelectedDay(e.target.value || "all")}
-                  className="bg-transparent text-xs font-bold outline-none"
+                  className="bg-transparent text-xs font-bold outline-none w-full"
                 />
               </div>
 
-              <div className="relative flex-1 sm:w-64">
+              <div className="relative w-full sm:w-64">
                 <FontAwesomeIcon
                   icon={faSearch}
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"
@@ -358,18 +358,213 @@ export default function AdminOrdersPage() {
           </div>
         </div>
 
-        {/* Orders Table */}
-        <div className="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
-          <div className="p-6 md:p-8 border-b bg-secondary/5 flex flex-wrap items-center justify-between gap-2">
+        {/* Orders List: Mobile Cards + Desktop Table */}
+        <div className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
+          <div className="p-4 sm:p-6 md:p-8 border-b bg-secondary/5 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-xl font-black">Orders List</h3>
-              <p className="text-xs text-gray-500 font-bold mt-1 uppercase tracking-widest">
+              <h3 className="text-lg sm:text-xl font-black">Orders List</h3>
+              <p className="text-[11px] sm:text-xs text-gray-500 font-bold mt-1 uppercase tracking-wider sm:tracking-widest">
                 {activeFilterLabel} · {filteredOrders.length} orders shown
               </p>
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Order Cards */}
+          <div className="md:hidden divide-y divide-gray-100">
+            {isLoading ? (
+              <div className="px-4 py-16 text-center">
+                <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto"></div>
+              </div>
+            ) : filteredOrders.length === 0 ? (
+              <div className="px-4 py-16 text-center space-y-2">
+                <FontAwesomeIcon icon={faShoppingBag} className="text-4xl text-gray-200" />
+                <p className="text-gray-500 font-black text-sm">No orders found for this day filter.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedDay("all");
+                    setCustomerKeyFilter(null);
+                    setSearchQuery("");
+                  }}
+                  className="text-xs font-black text-secondary underline"
+                >
+                  Show All Days
+                </button>
+              </div>
+            ) : (
+              filteredOrders.map((order) => {
+                const customerWaUrl = buildCustomerWhatsAppUrl(order);
+                const isRepeat = (order.customer_order_total || 1) > 1;
+                return (
+                  <div key={order.id} className="p-4 space-y-3">
+                    {/* Top Row: ID, Time, Status */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-mono text-sm font-black text-[#174D32]">#{order.id}</span>
+                        <p className="text-[11px] font-bold text-gray-500 mt-0.5">
+                          {formatISTDateTime(order.created_at)}
+                        </p>
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${
+                          order.status === "completed"
+                            ? "text-green-700 bg-green-50"
+                            : order.status === "processing"
+                              ? "text-blue-700 bg-blue-50"
+                              : "text-amber-700 bg-amber-50"
+                        }`}
+                      >
+                        {order.status || "pending"}
+                      </span>
+                    </div>
+
+                    {/* Repeat & Delivery Date Badges */}
+                    {(isRepeat || order.meat_delivery_date) && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {isRepeat && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCustomerKeyFilter(
+                                customerKeyFilter === order.customer_key
+                                  ? null
+                                  : order.customer_key || null
+                              )
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-[#174D32] border border-emerald-200"
+                          >
+                            <FontAwesomeIcon icon={faUsers} className="text-[9px]" />
+                            Order {order.customer_order_index} of {order.customer_order_total}
+                          </button>
+                        )}
+                        {order.meat_delivery_date && (
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
+                            Del: {formatDeliveryDateFriendly(order.meat_delivery_date)}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Customer & Community Info */}
+                    <div className="space-y-1">
+                      <p className="font-black text-sm text-gray-900 uppercase tracking-tight break-words">
+                        {order.customer_name || "Guest Order"}
+                      </p>
+                      <a
+                        href={order.customer_phone ? `tel:${order.customer_phone}` : undefined}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600"
+                      >
+                        <FontAwesomeIcon icon={faPhone} className="text-[10px] text-gray-400" />
+                        <span>{order.customer_phone || "No Phone"}</span>
+                      </a>
+                      {order.meat_community && (
+                        <p className="text-[11px] font-black text-secondary">
+                          📍 {order.meat_community}
+                        </p>
+                      )}
+                      {order.shipping_address && (
+                        <p className="text-[11px] font-medium text-gray-500 leading-relaxed break-words">
+                          {order.shipping_address}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Products Ordered */}
+                    <div className="bg-accent/30 rounded-2xl p-3 space-y-2">
+                      {(order.items || []).length === 0 ? (
+                        <span className="text-xs text-gray-400 font-bold">
+                          {order.item_count || 0} items
+                        </span>
+                      ) : (
+                        (order.items || []).map((item, idx) => {
+                          const thumb = normalizeProductImageUrl(item.image_url);
+                          return (
+                            <div key={idx} className="flex items-center gap-2.5">
+                              <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-gray-100 border border-gray-200 shrink-0">
+                                {thumb ? (
+                                  <Image
+                                    src={thumb}
+                                    alt={item.name}
+                                    fill
+                                    className="object-cover"
+                                    unoptimized
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center text-xs text-gray-400 font-bold">
+                                    📦
+                                  </div>
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1 text-xs">
+                                <p className="font-black text-gray-800 truncate">{item.name}</p>
+                                <p className="text-[11px] font-bold text-gray-500">
+                                  {item.quantity} × {item.unit || "unit"} · ₹
+                                  {Math.floor(Number(item.price) * Number(item.quantity))}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {/* Paid Total */}
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                        Paid ({order.payment_method || "-"})
+                      </span>
+                      <span className="font-black text-lg text-secondary">
+                        ₹{Math.floor(Number(order.total_amount || 0))}
+                      </span>
+                    </div>
+
+                    {/* Full-Width Action Bar */}
+                    <div className="flex items-center gap-2 pt-1">
+                      <a
+                        href={customerWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 h-10 rounded-xl bg-[#25D366] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 fill-current" viewBox="0 0 448 512"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-5.5-2.8-23.4-8.6-44.5-27.4-16.4-14.6-27.4-32.8-30.7-38.4-3.2-5.5-.3-8.5 2.5-11.2 2.5-2.5 5.5-6.5 8.3-9.7 2.8-3.3 3.8-5.7 5.7-9.4 1.9-3.7 1-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 13.2 5.8 23.5 9.2 31.5 11.8 13.3 4.2 25.4 3.6 35 2.2 10.7-1.5 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z" /></svg>
+                        WhatsApp
+                      </a>
+                      {order.location_link && (
+                        <a
+                          href={order.location_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="h-10 px-3 rounded-xl bg-blue-50 text-blue-700 font-black text-xs flex items-center justify-center gap-1"
+                          title="Open Map Location"
+                        >
+                          <FontAwesomeIcon icon={faMapMarkerAlt} />
+                          Map
+                        </a>
+                      )}
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="flex-1 h-10 rounded-xl bg-[#174D32] text-white font-black text-xs flex items-center justify-center gap-1"
+                      >
+                        Details
+                        <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => deleteOrder(order.id, order.customer_name || "Guest")}
+                        className="w-10 h-10 rounded-xl bg-red-50 text-red-500 flex items-center justify-center shrink-0"
+                        title="Delete Order"
+                      >
+                        <FontAwesomeIcon icon={faTrash} size="sm" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-accent/50 text-gray-500 text-[10px] font-black uppercase tracking-[0.2em]">

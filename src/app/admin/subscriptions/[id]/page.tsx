@@ -156,20 +156,20 @@ export default function SubscriberDetailsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8">
+    <div className="p-3.5 sm:p-6 md:p-8">
       <div className="container mx-auto max-w-5xl">
         {/* Header Navigation */}
-        <div className="flex items-center justify-between mb-10">
-           <div className="flex items-center gap-4">
-              <Link href="/admin/subscriptions" className="w-12 h-12 rounded-2xl bg-white border border-gray-100 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 md:mb-8">
+           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <Link href="/admin/subscriptions" className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white border border-gray-100 flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all shrink-0">
                 <FontAwesomeIcon icon={faArrowLeft} />
               </Link>
-              <div>
-                <h1 className="text-3xl font-black text-black">Subscriber Account</h1>
-                <p className="text-gray-500 font-bold text-sm uppercase tracking-widest">Customer ID: {String(subscriber?.id || '').slice(0, 8)}</p>
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-black">Subscriber Account</h1>
+                <p className="text-gray-500 font-bold text-xs sm:text-sm uppercase tracking-wider sm:tracking-widest truncate">Customer ID: {String(subscriber?.id || '').slice(0, 8)}</p>
               </div>
            </div>
-            <div className="flex gap-3">
+            <div className="grid grid-cols-2 sm:flex gap-2.5">
                 <button 
                   onClick={async () => {
                     try {
@@ -189,14 +189,14 @@ export default function SubscriberDetailsPage() {
                       alert("Today's delivery already marked or error occurred!");
                     }
                   }}
-                  className="bg-primary text-black font-black px-6 py-3 rounded-xl shadow-lg hover:opacity-90 transition-all flex items-center gap-2"
+                  className="bg-primary text-black font-black px-4 sm:px-6 py-3 rounded-xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm"
                 >
                   <FontAwesomeIcon icon={faCheckCircle} />
                   Log Today
                 </button>
                <button 
                  onClick={handleDeleteSub}
-                 className="bg-red-50 text-red-600 font-bold px-6 py-3 rounded-xl border border-red-100 hover:bg-red-100 transition-all flex items-center gap-2"
+                 className="bg-red-50 text-red-600 font-bold px-4 sm:px-6 py-3 rounded-xl border border-red-100 hover:bg-red-100 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm"
                >
                  <FontAwesomeIcon icon={faTrash} />
                  Delete Folder
@@ -204,10 +204,10 @@ export default function SubscriberDetailsPage() {
             </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
            {/* Left Column: Personal Info Card */}
            <div className="lg:col-span-1 space-y-6">
-               <div className="bg-white p-8 rounded-[3rem] shadow-xl border border-gray-100">
+               <div className="bg-white p-5 sm:p-8 rounded-3xl md:rounded-[3rem] shadow-xl border border-gray-100">
                   <div className="flex items-center gap-4 mb-8">
                      <div className="w-12 h-12 bg-secondary/10 text-secondary rounded-2xl flex items-center justify-center text-xl">
                         <FontAwesomeIcon icon={faUser} />
@@ -272,7 +272,7 @@ export default function SubscriberDetailsPage() {
                </div>
 
               {subscriber?.payment_screenshot_url && (
-                <div className="bg-white p-8 rounded-[3rem] shadow-xl border border-gray-100">
+                <div className="bg-white p-5 sm:p-8 rounded-3xl md:rounded-[3rem] shadow-xl border border-gray-100">
                   <h4 className="font-black text-sm mb-4 uppercase tracking-[0.2em] text-gray-400">Payment Proof</h4>
                   <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-gray-100 bg-accent/20">
                     <Image src={subscriber.payment_screenshot_url} alt="Payment" fill className="object-cover" unoptimized />
@@ -284,7 +284,7 @@ export default function SubscriberDetailsPage() {
                 </div>
               )}
 
-              <div className="bg-primary p-8 rounded-[3rem] shadow-xl text-black">
+              <div className="bg-primary p-5 sm:p-8 rounded-3xl md:rounded-[3rem] shadow-xl text-black">
                  <h4 className="font-black text-lg mb-4 uppercase tracking-tight">Delivery Performance</h4>
                  <div className="flex items-end gap-2 mb-2">
                     <span className="text-5xl font-black">{Array.isArray(deliveries) ? deliveries.length : 0}</span>
@@ -300,22 +300,22 @@ export default function SubscriberDetailsPage() {
 
            {/* Right Column: Register Book */}
            <div className="lg:col-span-2">
-              <div className="bg-white rounded-[3rem] shadow-xl border border-gray-100 overflow-hidden flex flex-col">
+              <div className="bg-white rounded-3xl md:rounded-[3rem] shadow-xl border border-gray-100 overflow-hidden flex flex-col">
                  
                  {/* Register Book Header */}
-                 <div className="p-8 border-b bg-gray-50/80">
-                    <div className="flex items-center justify-between mb-1">
-                       <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+                 <div className="p-5 sm:p-8 border-b bg-gray-50/80">
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
+                       <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shrink-0">
                              <FontAwesomeIcon icon={faCalendarAlt} className="text-black" />
                           </div>
-                          <div>
-                             <h3 className="text-xl font-black text-black">Delivery Register</h3>
-                             <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Daily milk log for {subscriber?.customer_name || 'Customer'}</p>
+                          <div className="min-w-0">
+                             <h3 className="text-lg sm:text-xl font-black text-black">Delivery Register</h3>
+                             <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest truncate">Daily milk log for {subscriber?.customer_name || 'Customer'}</p>
                           </div>
                        </div>
-                       <div className="text-right">
-                          <p className="text-3xl font-black text-black">{Array.isArray(deliveries) ? deliveries.length : 0}</p>
+                       <div className="text-right shrink-0">
+                          <p className="text-2xl sm:text-3xl font-black text-black">{Array.isArray(deliveries) ? deliveries.length : 0}</p>
                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Days</p>
                        </div>
                     </div>
@@ -328,10 +328,10 @@ export default function SubscriberDetailsPage() {
                  </div>
 
                  {/* Add Log Form — Always Visible */}
-                 <div className="p-6 border-b bg-primary/5">
+                 <div className="p-4 sm:p-6 border-b bg-primary/5">
                     <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">➕ Add New Delivery Entry</p>
-                    <div className="flex items-end gap-3">
-                       <div className="flex-1">
+                    <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                       <div className="flex-1 min-w-0">
                           <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1 block">Date</label>
                           <input 
                             type="date" 
@@ -340,7 +340,7 @@ export default function SubscriberDetailsPage() {
                             onChange={e => setPastDate(e.target.value)}
                           />
                        </div>
-                       <div className="w-28">
+                       <div className="w-full sm:w-28">
                           <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1 block">Qty ({subscriber?.products?.unit || 'L'})</label>
                           <input 
                             type="number" 
@@ -352,7 +352,7 @@ export default function SubscriberDetailsPage() {
                        </div>
                        <button 
                          onClick={handleAddDelivery}
-                         className="bg-primary text-black font-black px-6 py-3 rounded-xl shadow-lg hover:opacity-90 active:scale-95 transition-all flex items-center gap-2 whitespace-nowrap"
+                         className="w-full sm:w-auto justify-center bg-primary text-black font-black px-6 py-3 rounded-xl shadow-lg hover:opacity-90 active:scale-95 transition-all flex items-center gap-2 whitespace-nowrap text-sm"
                        >
                          <FontAwesomeIcon icon={faCheckCircle} />
                          Add Entry
@@ -361,7 +361,7 @@ export default function SubscriberDetailsPage() {
                  </div>
 
                  {/* Register Entries */}
-                 <div className="flex-1 p-6 overflow-y-auto max-h-[600px]">
+                 <div className="flex-1 p-4 sm:p-6 overflow-y-auto max-h-[600px]">
                     {!Array.isArray(deliveries) || deliveries.length === 0 ? (
                        <div className="h-full flex flex-col items-center justify-center text-center opacity-30 py-20">
                           <FontAwesomeIcon icon={faCalendarAlt} className="text-5xl mb-4" />
@@ -371,36 +371,37 @@ export default function SubscriberDetailsPage() {
                     ) : (
                        <div className="space-y-2">
                           {/* Table Header */}
-                          <div className="grid grid-cols-12 gap-2 px-4 py-2 text-[9px] font-black text-gray-400 uppercase tracking-widest">
-                             <span className="col-span-1">#</span>
+                          <div className="grid grid-cols-12 gap-2 px-3 sm:px-4 py-2 text-[9px] font-black text-gray-400 uppercase tracking-widest">
+                             <span className="col-span-2 sm:col-span-1">#</span>
                              <span className="col-span-5">Date</span>
-                             <span className="col-span-3 text-center">Qty ({subscriber?.products?.unit || 'L'})</span>
-                             <span className="col-span-2 text-center">Status</span>
-                             <span className="col-span-1"></span>
+                             <span className="col-span-2 sm:col-span-3 text-center">Qty</span>
+                             <span className="hidden sm:block sm:col-span-2 text-center">Status</span>
+                             <span className="col-span-3 sm:col-span-1 text-right">Del</span>
                           </div>
-                                              {(Array.isArray(deliveries) ? deliveries : []).map((del, index) => (
-                            <div key={del.id} className="group grid grid-cols-12 gap-2 items-center p-4 rounded-2xl bg-accent/20 hover:bg-accent/40 transition-all border border-transparent hover:border-primary/10">
-                               <span className="col-span-1 text-[10px] font-black text-gray-300">#{del.id}</span>
-                                <div className="col-span-5">
-                                   <span className="font-black text-gray-800 text-sm block">
+                                              {(Array.isArray(deliveries) ? deliveries : []).map((del) => (
+                            <div key={del.id} className="group grid grid-cols-12 gap-2 items-center p-3 sm:p-4 rounded-2xl bg-accent/20 hover:bg-accent/40 transition-all border border-transparent hover:border-primary/10">
+                               <span className="col-span-2 sm:col-span-1 text-[10px] font-black text-gray-400 truncate">#{del.id}</span>
+                                <div className="col-span-5 min-w-0">
+                                   <span className="font-black text-gray-800 text-xs sm:text-sm block">
                                       {del.delivery_date ? new Date(del.delivery_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Invalid Date'}
                                    </span>
                                    <span className="text-[9px] font-bold text-gray-400">
                                       {del.delivery_date ? new Date(del.delivery_date).toLocaleDateString('en-IN', { weekday: 'long' }) : '---'}
                                    </span>
                                 </div>
-                               <div className="col-span-3 text-center">
-                                  <span className="font-black text-primary">{del.quantity || subscriber?.quantity || 1}</span>
+                               <div className="col-span-2 sm:col-span-3 text-center">
+                                  <span className="font-black text-primary text-xs sm:text-sm">{del.quantity || subscriber?.quantity || 1}</span>
                                 </div>
-                               <div className="col-span-2 flex justify-center">
+                               <div className="hidden sm:flex sm:col-span-2 justify-center">
                                   <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 text-[8px] font-black uppercase px-2 py-1 rounded-full">
                                      <FontAwesomeIcon icon={faCheckCircle} size="xs" /> Done
                                   </span>
                                </div>
-                               <div className="col-span-1 flex justify-end">
+                               <div className="col-span-3 sm:col-span-1 flex justify-end">
                                   <button 
                                     onClick={() => removeDelivery(del.id)}
-                                    className="opacity-0 group-hover:opacity-100 w-8 h-8 rounded-lg bg-red-50 text-red-400 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center"
+                                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center"
+                                    aria-label="Delete delivery log"
                                   >
                                      <FontAwesomeIcon icon={faTrash} size="xs" />
                                   </button>

@@ -98,44 +98,44 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   }
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8 text-black">
+    <div className="p-3.5 sm:p-6 md:p-8 text-black">
       <div className="container mx-auto max-w-5xl">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-            <Link href="/admin/orders" className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 md:mb-8">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <Link href="/admin/orders" className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm shrink-0">
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <div>
-              <h1 className="text-2xl font-black">Order File</h1>
-              <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em]">#{order.id.toString().toUpperCase()}</p>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-black">Order File</h1>
+              <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em] truncate">#{order.id.toString().toUpperCase()}</p>
             </div>
           </div>
           
-          <div className="flex flex-wrap gap-2 no-print">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 no-print">
             <a
               href={buildCustomerWhatsAppUrl(order)}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-[#25D366] text-white font-black px-4 py-2 rounded-xl hover:opacity-90 flex items-center gap-2 text-xs uppercase tracking-widest"
+              className="bg-[#25D366] text-white font-black px-3 sm:px-4 py-2.5 rounded-xl hover:opacity-90 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-center"
             >
               WhatsApp Customer
             </a>
             <button 
               onClick={() => window.print()} 
-              className="bg-white text-gray-800 font-bold px-4 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 flex items-center gap-2 text-xs uppercase tracking-widest"
+              className="bg-white text-gray-800 font-bold px-3 sm:px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-center"
             >
               <FontAwesomeIcon icon={faDownload} />
               Download PDF
             </button>
-            <button onClick={() => updateStatus('processing')} className="bg-orange-500 text-white font-black px-4 py-2 rounded-xl text-xs uppercase tracking-widest hover:opacity-90">Mark Processing</button>
-            <button onClick={() => updateStatus('completed')} className="bg-green-500 text-white font-black px-4 py-2 rounded-xl text-xs uppercase tracking-widest hover:opacity-90">Mark Delivered</button>
+            <button onClick={() => updateStatus('processing')} className="bg-orange-500 text-white font-black px-3 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs uppercase tracking-wider hover:opacity-90 text-center">Mark Processing</button>
+            <button onClick={() => updateStatus('completed')} className="bg-green-500 text-white font-black px-3 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs uppercase tracking-wider hover:opacity-90 text-center">Mark Delivered</button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 text-black">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8 text-black">
           {/* Main Info */}
-          <div className="lg:col-span-2 space-y-8">
-            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-gray-100">
+          <div className="lg:col-span-2 space-y-6 md:space-y-8">
+            <div className="bg-white rounded-3xl md:rounded-[2.5rem] p-5 sm:p-8 shadow-sm border border-gray-100">
                <h3 className="text-lg font-black mb-6 flex items-center gap-2">
                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">📦</div>
                  Order Summary
@@ -179,7 +179,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                </div>
             </div>
 
-            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-gray-100 space-y-4">
+            <div className="bg-white rounded-3xl md:rounded-[2.5rem] p-5 sm:p-8 shadow-sm border border-gray-100 space-y-4">
                <h3 className="text-lg font-black">Delivery Address &amp; Schedule</h3>
                {(order.meat_community || order.meat_delivery_date) && (
                  <div className="flex flex-wrap gap-2">
@@ -195,11 +195,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                    )}
                  </div>
                )}
-               <p className="bg-accent/30 p-6 rounded-2xl font-bold text-gray-700 leading-relaxed border border-gray-50">
+               <p className="bg-accent/30 p-4 sm:p-6 rounded-2xl font-bold text-gray-700 leading-relaxed border border-gray-50 break-words">
                  {order.shipping_address}
                </p>
                {order.location_link && (
-                 <a href={order.location_link} target="_blank" rel="noopener noreferrer" className="mt-4 w-full bg-green-50 text-green-600 font-black py-4 rounded-2xl flex items-center justify-center gap-3 border border-green-100 hover:bg-green-100 transition-all">
+                 <a href={order.location_link} target="_blank" rel="noopener noreferrer" className="mt-4 w-full bg-green-50 text-green-600 font-black py-3.5 sm:py-4 rounded-2xl flex items-center justify-center gap-3 border border-green-100 hover:bg-green-100 transition-all">
                    <FontAwesomeIcon icon={faMapMarkerAlt} />
                    View on Google Maps
                  </a>
@@ -208,33 +208,33 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           </div>
 
           {/* Sidebar Info */}
-          <div className="space-y-8 text-black">
-             <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-gray-100">
-                <h3 className="text-lg font-black mb-6">Customer Profile</h3>
-                <div className="space-y-6">
-                   <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-gray-400">
+          <div className="space-y-6 md:space-y-8 text-black">
+             <div className="bg-white rounded-3xl md:rounded-[2.5rem] p-5 sm:p-8 shadow-sm border border-gray-100">
+                <h3 className="text-lg font-black mb-5 sm:mb-6">Customer Profile</h3>
+                <div className="space-y-5 sm:space-y-6">
+                   <div className="flex items-center gap-4 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-gray-400 shrink-0">
                         <FontAwesomeIcon icon={faPhone} />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Phone</p>
-                        <p className="font-bold">{order.customer_phone}</p>
+                        <p className="font-bold break-words">{order.customer_phone}</p>
                       </div>
                    </div>
-                   <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-gray-400">
+                   <div className="flex items-center gap-4 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-gray-400 shrink-0">
                         <FontAwesomeIcon icon={faEnvelope} />
                       </div>
-                      <div className="truncate">
+                      <div className="min-w-0">
                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Email</p>
-                        <p className="font-bold truncate max-w-[150px]">{order.customer_email}</p>
+                        <p className="font-bold break-all text-sm">{order.customer_email}</p>
                       </div>
                    </div>
-                   <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-gray-400">
+                   <div className="flex items-center gap-4 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-gray-400 shrink-0">
                         <FontAwesomeIcon icon={faCalendarAlt} />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Order Date (IST)</p>
                         <p className="font-bold text-sm">{formatISTDateTime(order.created_at)}</p>
                       </div>
@@ -242,7 +242,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </div>
              </div>
 
-             <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-gray-100">
+             <div className="bg-white rounded-3xl md:rounded-[2.5rem] p-5 sm:p-8 shadow-sm border border-gray-100">
                 <h3 className="text-lg font-black mb-6">Order Status</h3>
                 <div className="space-y-4">
                    <div className={`flex items-center gap-3 p-4 rounded-2xl border ${order.status === 'pending' ? 'bg-orange-50 border-orange-100 text-orange-600' : 'bg-gray-50 border-gray-100 text-gray-400'}`}>

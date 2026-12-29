@@ -108,25 +108,29 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8">
+    <div className="p-3.5 sm:p-6 md:p-8 max-w-7xl mx-auto">
       {/* Admin Header */}
-      <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 md:mb-8">
         <div>
-          <h1 className="text-3xl font-black text-black">Admin Dashboard</h1>
-          <p className="text-gray-500">Manage your farm-fresh business here.</p>
+          <h1 className="text-2xl sm:text-3xl font-black text-black">Admin Dashboard</h1>
+          <p className="text-xs sm:text-sm text-gray-500 font-medium">Manage your farm-fresh business here.</p>
         </div>
-        <div className="flex gap-4">
-          <Link href="/admin/products" className="bg-white text-gray-800 font-bold px-6 py-3 rounded-xl shadow-sm border hover:bg-gray-50 transition-all flex items-center gap-2">
-            <FontAwesomeIcon icon={faBox} />
-            Manage Products
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/orders" className="bg-[#174D32] text-white font-bold px-4 py-2.5 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center gap-2 text-xs sm:text-sm">
+            <FontAwesomeIcon icon={faShoppingBag} />
+            Orders
           </Link>
-          <Link href="/admin/settings" className="bg-white text-gray-800 font-bold px-6 py-3 rounded-xl shadow-sm border hover:bg-gray-50 transition-all flex items-center gap-2">
+          <Link href="/admin/products" className="bg-white text-gray-800 font-bold px-4 py-2.5 rounded-xl shadow-sm border hover:bg-gray-50 transition-all flex items-center gap-2 text-xs sm:text-sm">
+            <FontAwesomeIcon icon={faBox} />
+            Products
+          </Link>
+          <Link href="/admin/settings" className="bg-white text-gray-800 font-bold px-4 py-2.5 rounded-xl shadow-sm border hover:bg-gray-50 transition-all flex items-center gap-2 text-xs sm:text-sm">
             <FontAwesomeIcon icon={faCog} />
             Settings
           </Link>
           <button 
             onClick={handleLogout}
-            className="bg-red-50 text-red-600 font-bold px-6 py-3 rounded-xl border border-red-100 hover:bg-red-100 transition-all flex items-center gap-2"
+            className="bg-red-50 text-red-600 font-bold px-4 py-2.5 rounded-xl border border-red-100 hover:bg-red-100 transition-all flex items-center gap-2 text-xs sm:text-sm lg:hidden"
           >
             <FontAwesomeIcon icon={faSignOutAlt} />
             Logout
@@ -151,48 +155,95 @@ export default function AdminDashboard() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-10">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4 mb-6 md:mb-8">
         {(Array.isArray(stats) ? stats : []).map((stat, i) => (
-          <div key={i} className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex flex-col gap-4 hover:shadow-md transition-all">
-            <div className={`w-12 h-12 ${stat.color} text-white rounded-xl flex items-center justify-center shadow-lg shrink-0`}>
-              <FontAwesomeIcon icon={stat.icon} className="text-xl" />
+          <div key={i} className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 flex flex-col gap-3 hover:shadow-md transition-all">
+            <div className={`w-10 h-10 sm:w-11 sm:h-11 ${stat.color} text-white rounded-xl flex items-center justify-center shadow-md shrink-0`}>
+              <FontAwesomeIcon icon={stat.icon} className="text-base sm:text-lg" />
             </div>
-            <div>
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{stat.label}</p>
-              <h3 className="text-2xl font-black text-black">{isLoading ? "..." : stat.value}</h3>
+            <div className="min-w-0">
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-0.5 leading-tight">{stat.label}</p>
+              <h3 className="text-xl sm:text-2xl font-black text-black truncate">{isLoading ? "..." : stat.value}</h3>
             </div>
           </div>
         ))}
       </div>
 
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Subscriptions Preview */}
-        <div className="lg:col-span-2 bg-white rounded-[2.5rem] shadow-sm border border-gray-100 overflow-hidden">
-          <div className="p-8 border-b flex justify-between items-center text-black">
-            <h3 className="text-xl font-black">Recent Subscribers</h3>
-            <Link href="/admin/subscriptions" className="text-primary font-bold text-sm hover:underline">View All</Link>
-          </div>
-          <div className="overflow-x-auto text-black">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+        {/* Recent Subscriptions & Orders */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-sm border border-gray-100 overflow-hidden">
+            <div className="p-5 sm:p-6 md:p-8 border-b flex justify-between items-center text-black">
+              <h3 className="text-lg sm:text-xl font-black">Recent Subscribers</h3>
+              <Link href="/admin/subscriptions" className="text-primary font-bold text-xs sm:text-sm hover:underline">View All</Link>
+            </div>
+
+            {/* Mobile Cards */}
+            <div className="md:hidden divide-y divide-gray-100 text-black">
+              {(!Array.isArray(recentSubs) || recentSubs.length === 0) ? (
+                <div className="p-8 text-center text-sm text-gray-400 font-bold">No subscribers found</div>
+              ) : recentSubs.map((sub, i) => (
+                <div
+                  key={sub.id || i}
+                  className="p-4 space-y-3"
+                  onClick={() => sub.id && router.push(`/admin/subscriptions/${sub.id}`)}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-black text-sm text-gray-900 truncate">{sub.customer_name || "Unknown"}</p>
+                      <p className="text-xs font-bold text-gray-500 mt-0.5">{sub.customer_phone}</p>
+                    </div>
+                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase shrink-0 ${sub.status === 'active' ? 'text-green-600 bg-green-50' : 'text-gray-500 bg-gray-100'}`}>
+                      {sub.status}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const message = `*Subscriber details :*\n*Client:* ${sub.customer_name}\n*Phone:* ${sub.customer_phone}\n*Quantity:* ${sub.quantity ?? 1} L\n*Dashboard Link:* ${window.location.origin}/admin/subscriptions/${sub.id}`;
+                        window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
+                      }}
+                      className="h-9 rounded-xl bg-green-50 text-green-700 font-black text-xs flex items-center justify-center gap-1.5"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 fill-current" viewBox="0 0 448 512"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-5.5-2.8-23.4-8.6-44.5-27.4-16.4-14.6-27.4-32.8-30.7-38.4-3.2-5.5-.3-8.5 2.5-11.2 2.5-2.5 5.5-6.5 8.3-9.7 2.8-3.3 3.8-5.7 5.7-9.4 1.9-3.7 1-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 13.2 5.8 23.5 9.2 31.5 11.8 13.3 4.2 25.4 3.6 35 2.2 10.7-1.5 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg>
+                      WhatsApp
+                    </button>
+                    <Link
+                      href={`/admin/subscriptions/${sub.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="h-9 rounded-xl bg-primary text-black font-black text-xs uppercase tracking-wider flex items-center justify-center"
+                    >
+                      Details
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto text-black">
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-accent/50 text-gray-500 text-xs font-black uppercase tracking-widest">
-                  <th className="px-8 py-4">Customer</th>
-                  <th className="px-8 py-4">Phone</th>
-                  <th className="px-8 py-4">Status</th>
-                  <th className="px-8 py-4">Details</th>
+                  <th className="px-6 py-4">Customer</th>
+                  <th className="px-6 py-4">Phone</th>
+                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4 text-right">Details</th>
                 </tr>
               </thead>
               <tbody className="text-sm font-medium">
                 {(!Array.isArray(recentSubs) || recentSubs.length === 0) ? (
-                  <tr><td colSpan={4} className="px-8 py-10 text-center text-gray-400">No subscribers found</td></tr>
+                  <tr><td colSpan={4} className="px-6 py-10 text-center text-gray-400">No subscribers found</td></tr>
                 ) : recentSubs.map((sub, i) => (
                   <tr 
                     key={sub.id || i} 
                     className="border-b last:border-none hover:bg-gray-50 transition-colors group cursor-pointer"
                     onClick={() => sub.id && router.push(`/admin/subscriptions/${sub.id}`)}
                   >
-                    <td className="px-8 py-4">
+                    <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center text-primary/60 group-hover:bg-primary group-hover:text-white transition-all">
                           <FontAwesomeIcon icon={faUsers} size="xs" />
@@ -200,13 +251,14 @@ export default function AdminDashboard() {
                         <span className="text-gray-800 font-bold group-hover:text-primary transition-colors">{sub.customer_name || "Unknown"}</span>
                       </div>
                     </td>
-                    <td className="px-8 py-4 text-xs font-bold text-gray-500">{sub.customer_phone}</td>
-                    <td className="px-8 py-4">
+                    <td className="px-6 py-4 text-xs font-bold text-gray-500">{sub.customer_phone}</td>
+                    <td className="px-6 py-4">
                       <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${sub.status === 'active' ? 'text-green-500 bg-green-50' : 'text-gray-500 bg-gray-50'}`}>
                         {sub.status}
                       </span>
                     </td>
-                    <td className="px-8 py-4 text-right">
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
                         <button 
                           onClick={(e) => {
                             e.stopPropagation();
@@ -224,45 +276,114 @@ export default function AdminDashboard() {
                             e.stopPropagation();
                             if (sub.id) router.push(`/admin/subscriptions/${sub.id}`);
                           }}
-                          className="bg-primary text-black font-black px-4 py-2 rounded-xl text-[10px] uppercase tracking-widest hover:opacity-90 flex items-center justify-center ml-auto"
+                          className="bg-primary text-black font-black px-4 py-2 rounded-xl text-[10px] uppercase tracking-widest hover:opacity-90 flex items-center justify-center"
                         >
                           Details
                         </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
 
               </tbody>
             </table>
+            </div>
           </div>
 
-          {/* Recent Orders Preview inside the same column */}
-          <div className="mt-8 bg-white rounded-[2.5rem] shadow-sm border border-gray-100 overflow-hidden">
-            <div className="p-8 border-b flex justify-between items-center text-black">
-              <h3 className="text-xl font-black">Recent Orders</h3>
-              <Link href="/admin/orders" className="text-primary font-bold text-sm hover:underline">View All</Link>
+          {/* Recent Orders Preview */}
+          <div className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-sm border border-gray-100 overflow-hidden">
+            <div className="p-5 sm:p-6 md:p-8 border-b flex justify-between items-center text-black">
+              <h3 className="text-lg sm:text-xl font-black">Recent Orders</h3>
+              <Link href="/admin/orders" className="text-primary font-bold text-xs sm:text-sm hover:underline">View All</Link>
             </div>
-            <div className="overflow-x-auto text-black">
+
+            {/* Mobile Cards */}
+            <div className="md:hidden divide-y divide-gray-100 text-black">
+              {(!Array.isArray(recentOrders) || recentOrders.length === 0) ? (
+                <div className="p-8 text-center text-sm text-gray-400 font-bold">No orders found</div>
+              ) : recentOrders.map((order, i) => (
+                <div
+                  key={order.id || i}
+                  className="p-4 space-y-2.5"
+                  onClick={() => router.push(order.id ? `/admin/orders/${order.id}` : `/admin/orders`)}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-black text-sm text-gray-900 truncate">
+                        #{order.id} · {order.user_email?.split('@')[0] || "Customer"}
+                      </p>
+                      <p className="text-[11px] font-bold text-gray-400 mt-0.5">
+                        {new Date(order.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-black text-sm text-[#174D32]">₹{order.total_amount}</p>
+                      <span className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase ${['completed', 'delivered', 'processing'].includes(order.status) ? 'text-green-600 bg-green-50' : 'text-amber-600 bg-amber-50'}`}>
+                        {order.status}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-xs font-semibold text-gray-600 space-y-0.5">
+                    {order.items && order.items.length > 0 ? (
+                      <>
+                        {order.items.slice(0, 2).map((item: any, idx: number) => (
+                          <p key={idx} className="truncate">{item.cartQuantity || 1}× {item.name}</p>
+                        ))}
+                        {order.items.length > 2 && (
+                          <p className="text-[11px] font-bold text-primary">+{order.items.length - 2} more items</p>
+                        )}
+                      </>
+                    ) : (
+                      <p>Farm Fresh items</p>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const message = `*Order details :* #${order.id}\n*Customer:* ${order.user_email}\n*Total:* ₹${order.total_amount}\n*Admin:* ${window.location.origin}/admin/orders`;
+                        window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
+                      }}
+                      className="h-9 rounded-xl bg-green-50 text-green-700 font-black text-xs flex items-center justify-center gap-1.5"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 fill-current" viewBox="0 0 448 512"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-5.5-2.8-23.4-8.6-44.5-27.4-16.4-14.6-27.4-32.8-30.7-38.4-3.2-5.5-.3-8.5 2.5-11.2 2.5-2.5 5.5-6.5 8.3-9.7 2.8-3.3 3.8-5.7 5.7-9.4 1.9-3.7 1-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 13.2 5.8 23.5 9.2 31.5 11.8 13.3 4.2 25.4 3.6 35 2.2 10.7-1.5 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg>
+                      WhatsApp
+                    </button>
+                    <Link
+                      href={order.id ? `/admin/orders/${order.id}` : `/admin/orders`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="h-9 rounded-xl bg-[#174D32] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center"
+                    >
+                      View
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto text-black">
               <table className="w-full text-left">
                 <thead>
                   <tr className="bg-accent/50 text-gray-500 text-xs font-black uppercase tracking-widest">
-                    <th className="px-8 py-4">Customer</th>
-                    <th className="px-8 py-4">Items</th>
-                    <th className="px-8 py-4">Amount</th>
-                    <th className="px-8 py-4">Status</th>
-                    <th className="px-8 py-4">Date</th>
+                    <th className="px-6 py-4">Customer</th>
+                    <th className="px-6 py-4">Items</th>
+                    <th className="px-6 py-4">Amount</th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4">Date</th>
                   </tr>
                 </thead>
                 <tbody className="text-sm font-medium">
                   {(!Array.isArray(recentOrders) || recentOrders.length === 0) ? (
-                    <tr><td colSpan={5} className="px-8 py-10 text-center text-gray-400">No orders found</td></tr>
+                    <tr><td colSpan={5} className="px-6 py-10 text-center text-gray-400">No orders found</td></tr>
                   ) : recentOrders.map((order, i) => (
                     <tr 
                       key={order.id || i} 
                       className="border-b last:border-none hover:bg-gray-50 transition-colors group cursor-pointer"
-                      onClick={() => router.push(`/admin/orders`)}
+                      onClick={() => router.push(order.id ? `/admin/orders/${order.id}` : `/admin/orders`)}
                     >
-                      <td className="px-8 py-4">
+                      <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center text-primary/60 group-hover:bg-primary group-hover:text-white transition-all">
                             <FontAwesomeIcon icon={faBox} size="xs" />
@@ -270,7 +391,7 @@ export default function AdminDashboard() {
                           <span className="text-gray-800 font-bold group-hover:text-primary transition-colors">{order.user_email?.split('@')[0] || "Unknown"}</span>
                         </div>
                       </td>
-                      <td className="px-8 py-4 text-xs font-bold text-gray-500">
+                      <td className="px-6 py-4 text-xs font-bold text-gray-500">
                         {order.items && order.items.length > 0 ? (
                           <div className="flex flex-col gap-1">
                             {order.items.slice(0, 2).map((item: any, idx: number) => (
@@ -282,13 +403,13 @@ export default function AdminDashboard() {
                           "Farm Fresh items"
                         )}
                       </td>
-                      <td className="px-8 py-4 text-xs font-black text-gray-800">₹{order.total_amount}</td>
-                      <td className="px-8 py-4">
+                      <td className="px-6 py-4 text-xs font-black text-gray-800">₹{order.total_amount}</td>
+                      <td className="px-6 py-4">
                         <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${['completed', 'delivered', 'processing'].includes(order.status) ? 'text-green-500 bg-green-50' : 'text-amber-500 bg-amber-50'}`}>
                           {order.status}
                         </span>
                       </td>
-                      <td className="px-8 py-4 text-xs font-bold text-gray-400">
+                      <td className="px-6 py-4 text-xs font-bold text-gray-400">
                         <div className="flex items-center gap-2">
                           <button 
                             onClick={(e) => {
@@ -314,14 +435,14 @@ export default function AdminDashboard() {
         </div>
         
         {/* Sidebar: Revenue + Management */}
-        <div className="flex flex-col gap-8">
-          <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100">
-            <h3 className="text-xl font-black mb-6 text-black">Revenue Lookup</h3>
-            <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
+          <div className="bg-white p-5 sm:p-6 md:p-8 rounded-3xl shadow-sm border border-gray-100">
+            <h3 className="text-lg sm:text-xl font-black mb-4 sm:mb-6 text-black">Revenue Lookup</h3>
+            <div className="flex flex-col gap-3 sm:gap-4">
               <div className="relative">
                 <input 
                   type="date" 
-                  className="w-full bg-accent/50 border-none rounded-2xl py-4 px-6 font-bold outline-none ring-2 ring-primary/10 focus:ring-primary transition-all text-sm"
+                  className="w-full bg-accent/50 border-none rounded-2xl py-3.5 px-5 font-bold outline-none ring-2 ring-primary/10 focus:ring-primary transition-all text-sm"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
                 />
@@ -329,7 +450,7 @@ export default function AdminDashboard() {
               <button 
                 onClick={checkCustomRevenue}
                 disabled={isCheckingCustom}
-                className="w-full bg-black text-white font-black py-4 rounded-2xl shadow-xl hover:bg-gray-800 transition-all flex items-center justify-center gap-3 active:scale-95"
+                className="w-full bg-black text-white font-black py-3.5 rounded-2xl shadow-xl hover:bg-gray-800 transition-all flex items-center justify-center gap-3 active:scale-95 text-sm"
               >
                 {isCheckingCustom ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
@@ -342,63 +463,63 @@ export default function AdminDashboard() {
               </button>
               
               {customRevenue !== null && (
-                <div className="mt-4 p-6 rounded-3xl bg-primary/10 border border-primary/20 text-center animate-in zoom-in duration-300">
+                <div className="mt-2 p-5 rounded-2xl bg-primary/10 border border-primary/20 text-center animate-in zoom-in duration-300">
                   <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-1">Total Earned on {new Date(selectedDate).toDateString()}</p>
-                  <p className="text-4xl font-black text-black">₹{customRevenue.toLocaleString()}</p>
+                  <p className="text-3xl font-black text-black">₹{customRevenue.toLocaleString()}</p>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100">
-            <h3 className="text-xl font-black mb-6 text-black">Management</h3>
-            <div className="flex flex-col gap-4">
-              <Link href="/admin/products" className="w-full bg-primary text-black font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+          <div className="bg-white p-5 sm:p-6 md:p-8 rounded-3xl shadow-sm border border-gray-100">
+            <h3 className="text-lg sm:text-xl font-black mb-4 sm:mb-6 text-black">Quick Management</h3>
+            <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-1 lg:gap-3">
+              <Link href="/admin/products" className="w-full bg-primary text-black font-black py-3 px-3 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <FontAwesomeIcon icon={faBox} />
                 Products
               </Link>
-              <Link href="/admin/subscriptions" className="w-full bg-blue-600 text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+              <Link href="/admin/subscriptions" className="w-full bg-blue-600 text-white font-black py-3 px-3 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <FontAwesomeIcon icon={faShoppingBag} />
                 Subscriptions
               </Link>
-              <Link href="/admin/categories" className="w-full bg-secondary text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+              <Link href="/admin/categories" className="w-full bg-secondary text-white font-black py-3 px-3 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <FontAwesomeIcon icon={faPlus} />
                 Categories
               </Link>
-              <Link href="/admin/locations" className="w-full bg-rose-600 text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+              <Link href="/admin/locations" className="w-full bg-rose-600 text-white font-black py-3 px-3 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <FontAwesomeIcon icon={faMapMarkerAlt} />
                 Meat Locations
               </Link>
-              <Link href="/admin/meat-dates" className="w-full bg-rose-700 text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+              <Link href="/admin/meat-dates" className="w-full bg-rose-700 text-white font-black py-3 px-3 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <FontAwesomeIcon icon={faCalendarAlt} />
-                Meat Delivery Dates
+                Meat Dates
               </Link>
-              <Link href="/admin/hero" className="w-full bg-purple-600 text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+              <Link href="/admin/hero" className="w-full bg-purple-600 text-white font-black py-3 px-3 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <FontAwesomeIcon icon={faImages} />
                 Hero Banner
               </Link>
-              <Link href="/admin/team" className="w-full bg-emerald-600 text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+              <Link href="/admin/team" className="w-full bg-emerald-600 text-white font-black py-3 px-3 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <FontAwesomeIcon icon={faUsers} />
-                Team Manager
+                Team
               </Link>
-              <Link href="/admin/reviews" className="w-full bg-orange-500 text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+              <Link href="/admin/reviews" className="w-full bg-orange-500 text-white font-black py-3 px-3 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <FontAwesomeIcon icon={faQuoteLeft} />
-                Review Board
+                Reviews
               </Link>
-              <Link href="/admin/orders" className="w-full bg-emerald-700 text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+              <Link href="/admin/orders" className="w-full bg-emerald-700 text-white font-black py-3 px-3 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <FontAwesomeIcon icon={faShoppingBag} />
-                Orders (One-off)
+                Orders
               </Link>
-              <Link href="/admin/settings" className="w-full bg-gray-800 text-white font-black py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all flex items-center justify-center gap-3">
+              <Link href="/admin/settings" className="w-full bg-gray-800 text-white font-black py-3 px-3 rounded-xl shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
                 <FontAwesomeIcon icon={faCog} />
-                Global Settings
+                Settings
               </Link>
             </div>
           </div>
 
-          <div className="bg-primary/10 p-8 rounded-[2.5rem] border border-primary/20">
-             <h4 className="font-black text-lg mb-2 text-black text-center">Need Help?</h4>
-             <p className="text-[10px] text-gray-500 font-bold text-center mb-6 uppercase tracking-widest truncate">Codtech IT Solutions Support</p>
+          <div className="bg-primary/10 p-5 sm:p-6 rounded-3xl border border-primary/20">
+             <h4 className="font-black text-base sm:text-lg mb-1.5 text-black text-center">Need Help?</h4>
+             <p className="text-[10px] text-gray-500 font-bold text-center mb-4 uppercase tracking-widest truncate">Codtech IT Solutions Support</p>
              <button className="w-full bg-primary/20 text-primary font-black py-3 rounded-2xl text-xs uppercase tracking-widest hover:bg-primary hover:text-white transition-all">Support Ticket</button>
           </div>
         </div>

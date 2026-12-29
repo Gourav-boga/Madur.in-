@@ -175,31 +175,31 @@ export default function AdminCategoriesPage() {
   }, [categories, verticalFilter, searchTerm]);
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8">
+    <div className="p-3.5 sm:p-6 md:p-8">
       <div className="container mx-auto max-w-6xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-4">
-            <Link href="/admin" className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-6 md:mb-8">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <Link href="/admin" className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors shadow-sm shrink-0 lg:hidden">
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <div>
-              <h1 className="text-3xl font-black">Manage Categories</h1>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mt-0.5">
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-black">Manage Categories</h1>
+              <p className="text-[11px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider mt-0.5">
                 50/50 Vertical Assignment: Fresh Farm vs Fresh Meat
               </p>
             </div>
           </div>
           <button
             onClick={() => openModal()}
-            className="bg-primary text-black font-black px-6 py-3 rounded-xl shadow-lg hover:opacity-90 transition-all flex items-center gap-2 active:scale-95"
+            className="bg-primary text-black font-black px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl shadow-lg hover:opacity-90 transition-all flex items-center gap-2 active:scale-95 text-xs sm:text-sm"
           >
             <FontAwesomeIcon icon={faPlus} />
             Add Category
           </button>
         </div>
 
-        <div className="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
-          <div className="p-6 md:p-8 border-b flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <div className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
+          <div className="p-4 sm:p-6 md:p-8 border-b flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4">
             <div className="relative w-full md:w-80">
               <FontAwesomeIcon icon={faSearch} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
@@ -232,7 +232,69 @@ export default function AdminCategoriesPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Category Cards */}
+          <div className="md:hidden divide-y divide-gray-100">
+            {isLoading ? (
+              <div className="py-16 text-center text-gray-400 font-bold text-sm">Loading categories...</div>
+            ) : filteredCategories.length === 0 ? (
+              <div className="py-16 text-center text-gray-400 font-bold text-sm">No categories match your filter.</div>
+            ) : (
+              filteredCategories.map((category) => {
+                const isMeat = category.vertical === "meat";
+                return (
+                  <div key={category.id} className="p-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="relative w-14 h-14 rounded-xl overflow-hidden shadow-inner bg-accent/20 shrink-0">
+                        {category.image_url ? (
+                          <Image src={category.image_url} alt={category.name} fill className="object-cover" unoptimized />
+                        ) : (
+                          <FontAwesomeIcon icon={faImages} className="absolute inset-0 m-auto text-gray-300 text-xl" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-black text-sm text-gray-900 truncate">{category.name}</p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                              isMeat ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-secondary"
+                            }`}
+                          >
+                            <FontAwesomeIcon icon={isMeat ? faDrumstickBite : faLeaf} className="text-[9px]" />
+                            {isMeat ? "Fresh Meat" : "Fresh Farm"}
+                          </span>
+                          <span className="text-[10px] font-bold text-gray-400">
+                            Order #{category.display_order ?? 0}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openModal(category)}
+                        className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"
+                        aria-label={`Edit ${category.name}`}
+                      >
+                        <FontAwesomeIcon icon={faEdit} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(category.id)}
+                        className="w-10 h-10 rounded-xl bg-red-50 text-red-500 flex items-center justify-center"
+                        aria-label={`Delete ${category.name}`}
+                      >
+                        <FontAwesomeIcon icon={faTrash} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-accent/50 text-gray-500 text-xs font-black uppercase tracking-widest text-center">
@@ -306,8 +368,8 @@ export default function AdminCategoriesPage() {
 
       {/* Add/Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-[3rem] p-8 md:p-10 max-w-lg w-full shadow-2xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4">
+          <div className="bg-white rounded-3xl md:rounded-[3rem] p-5 sm:p-8 md:p-10 max-w-lg w-full shadow-2xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-black mb-6">{editingCategory ? "Edit Category" : "New Category"}</h2>
 
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -368,8 +430,8 @@ export default function AdminCategoriesPage() {
 
               <div className="space-y-2">
                 <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Category Image</label>
-                <div className="flex items-center gap-4">
-                  <div className="relative w-24 h-24 rounded-2xl bg-accent/50 flex items-center justify-center overflow-hidden border-2 border-dashed border-gray-200">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+                  <div className="relative w-24 h-24 rounded-2xl bg-accent/50 flex items-center justify-center overflow-hidden border-2 border-dashed border-gray-200 shrink-0 mx-auto sm:mx-0">
                     {formData.image_url ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img src={formData.image_url} alt="Preview" className="w-full h-full object-cover" />

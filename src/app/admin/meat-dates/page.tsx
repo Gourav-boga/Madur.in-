@@ -209,19 +209,19 @@ export default function AdminMeatDatesPage() {
   });
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8 text-black">
-      <div className="container mx-auto max-w-5xl space-y-6">
+    <div className="p-3.5 sm:p-6 md:p-8 text-black">
+      <div className="container mx-auto max-w-5xl space-y-5 sm:space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <Link
               href="/admin"
-              className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 shadow-sm shrink-0 lg:hidden"
             >
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-black text-black">
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-black">
                 Meat Delivery Schedule
               </h1>
               <p className="text-xs md:text-sm font-bold text-gray-500">
@@ -241,7 +241,7 @@ export default function AdminMeatDatesPage() {
 
         {/* 1-CLICK ALL SUNDAYS ENABLE / DISABLE CARD */}
         <div
-          className={`rounded-[2rem] border-2 p-6 md:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
+          className={`rounded-3xl md:rounded-[2rem] border-2 p-4 sm:p-6 md:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
             enableAllSundays
               ? "bg-emerald-50 border-emerald-300"
               : "bg-white border-rose-200"
@@ -290,7 +290,7 @@ export default function AdminMeatDatesPage() {
         {/* Dynamic Schedule Tag & Auto-Disable Settings */}
         <form
           onSubmit={handleSaveSettings}
-          className="bg-white rounded-[2rem] shadow-sm border-2 border-amber-200 p-6 md:p-8 space-y-4"
+          className="bg-white rounded-3xl md:rounded-[2rem] shadow-sm border-2 border-amber-200 p-4 sm:p-6 md:p-8 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -355,7 +355,7 @@ export default function AdminMeatDatesPage() {
         {/* Add Custom Special Date / Specific Sunday Override Card */}
         <form
           onSubmit={handleAddDate}
-          className="bg-white rounded-[2rem] shadow-sm border border-gray-100 p-6 md:p-8 space-y-4"
+          className="bg-white rounded-3xl md:rounded-[2rem] shadow-sm border border-gray-100 p-4 sm:p-6 md:p-8 space-y-4"
         >
           <div className="flex items-center gap-2">
             <span className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
@@ -485,7 +485,7 @@ export default function AdminMeatDatesPage() {
                         <p className="font-black text-sm text-gray-900">
                           {formatDeliveryDateFriendly(row.delivery_date)}
                         </p>
-                        <p className="text-xs font-bold text-gray-400">
+                        <p className="text-xs font-bold text-gray-400 break-words">
                           {row.label || "Scheduled Delivery"} · Same-day disable at{" "}
                           {formatTime12Hour(effCutoff)}{" "}
                           {row.cutoff_time ? "(Custom)" : "(Default)"}
@@ -494,7 +494,7 @@ export default function AdminMeatDatesPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => handleToggleActive(row)}

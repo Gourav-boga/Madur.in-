@@ -69,16 +69,16 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8">
+    <div className="p-3.5 sm:p-6 md:p-8">
       <div className="container mx-auto max-w-4xl">
-        <div className="flex items-center gap-4 mb-8">
-          <Link href="/admin" className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-all shadow-sm">
+        <div className="flex items-center gap-3 sm:gap-4 mb-6 md:mb-8">
+          <Link href="/admin" className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-all shadow-sm shrink-0 lg:hidden">
             <FontAwesomeIcon icon={faArrowLeft} />
           </Link>
-          <h1 className="text-3xl font-black text-black">Global Settings</h1>
+          <h1 className="text-2xl sm:text-3xl font-black text-black">Global Settings</h1>
         </div>
 
-        <div className="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 p-8 md:p-12">
+        <div className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-xl border border-gray-100 p-5 sm:p-8 md:p-12">
           <div className="flex items-center gap-4 mb-10 pb-6 border-b border-gray-100">
              <div className="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-primary">
                 <FontAwesomeIcon icon={faCog} className="text-xl" />

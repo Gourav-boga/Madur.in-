@@ -42,8 +42,8 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="container py-24 flex items-center justify-center min-h-[80vh]">
-      <div className="bg-white p-8 md:p-12 rounded-[3.5rem] shadow-2xl border border-gray-100 max-w-lg w-full relative overflow-hidden">
+    <div className="container py-10 sm:py-24 px-4 flex items-center justify-center min-h-[80vh]">
+      <div className="bg-white p-6 sm:p-10 md:p-12 rounded-3xl sm:rounded-[3.5rem] shadow-2xl border border-gray-100 max-w-lg w-full relative overflow-hidden">
         {/* Decorative background element */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/5 rounded-full blur-3xl"></div>
         <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-secondary/5 rounded-full blur-3xl"></div>

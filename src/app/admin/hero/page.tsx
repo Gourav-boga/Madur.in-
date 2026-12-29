@@ -189,15 +189,15 @@ export default function AdminHeroPage() {
   const hasOnlyDefaults = images.length > 0 && images.every((img) => img.isDefault);
 
   return (
-    <div className="min-h-screen bg-accent/30 p-4 md:p-8 text-black">
+    <div className="p-3.5 sm:p-6 md:p-8 text-black">
       <div className="container mx-auto max-w-5xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
-          <div className="flex items-center gap-6">
-            <Link href="/admin" className="w-12 h-12 rounded-2xl bg-white border border-gray-100 flex items-center justify-center hover:bg-gray-50 shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6 md:mb-10">
+          <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+            <Link href="/admin" className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white border border-gray-100 flex items-center justify-center hover:bg-gray-50 shadow-sm shrink-0 lg:hidden">
               <FontAwesomeIcon icon={faArrowLeft} />
             </Link>
-            <div>
-              <h1 className="text-3xl md:text-4xl font-black tracking-tighter">Hero Banners</h1>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tighter">Hero Banners</h1>
               <p className="text-gray-500 font-bold uppercase text-[10px] tracking-widest mt-1">
                 Separate Fresh Farm &amp; Fresh Meat Banners + Target Links
               </p>
@@ -206,7 +206,7 @@ export default function AdminHeroPage() {
 
           <button
             onClick={() => openModal(null)}
-            className="bg-primary text-black font-black px-8 py-4 rounded-2xl shadow-lg hover:bg-white transition-all flex items-center gap-3"
+            className="bg-primary text-black font-black px-5 sm:px-8 py-3 sm:py-4 rounded-2xl shadow-lg hover:bg-white transition-all flex items-center gap-2 sm:gap-3 text-xs sm:text-sm"
           >
             <FontAwesomeIcon icon={faUpload} />
             Add Banner
@@ -271,8 +271,8 @@ export default function AdminHeroPage() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-[2.5rem] p-8 max-w-lg w-full shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4">
+          <div className="bg-white rounded-3xl md:rounded-[2.5rem] p-5 sm:p-8 max-w-lg w-full shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setIsModalOpen(false)}
               className="absolute top-6 right-6 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:text-red-500"
@@ -300,7 +300,7 @@ export default function AdminHeroPage() {
 
               <div className="space-y-2">
                 <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Banner Section Preset</label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {TARGET_PRESETS.map((preset) => (
                     <button
                       key={preset.url}
