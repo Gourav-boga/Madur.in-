@@ -1,10 +1,18 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { Suspense, useState, useMemo, useEffect } from "react";
+import { Suspense, useState, useMemo, useEffect, useRef, useCallback } from "react";
 import ProductCard from "@/components/common/ProductCard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFilter, faSearch, faBox, faArrowRight, faCheck } from "@fortawesome/free-solid-svg-icons";
+import {
+  faFilter,
+  faSearch,
+  faBox,
+  faArrowRight,
+  faCheck,
+  faChevronLeft,
+  faChevronRight,
+} from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -103,6 +111,64 @@ function Content() {
     return categories.filter((c) => (c.vertical || "farm") === activeVertical);
   }, [categories, activeVertical]);
 
+  const categoryStripRef = useRef<HTMLDivElement | null>(null);
+  const [stripScroll, setStripScroll] = useState({
+    isScrollable: false,
+    canScrollLeft: false,
+    canScrollRight: false,
+    thumbLeft: 0,
+    thumbWidth: 50,
+    nearEnd: false,
+  });
+
+  const updateCategoryScroll = useCallback(() => {
+    const el = categoryStripRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    if (maxScroll <= 2) {
+      setStripScroll({
+        isScrollable: false,
+        canScrollLeft: false,
+        canScrollRight: false,
+        thumbLeft: 0,
+        thumbWidth: 100,
+        nearEnd: false,
+      });
+      return;
+    }
+    const ratio = Math.min(1, Math.max(0, el.scrollLeft / maxScroll));
+    const thumbWidth = Math.max(28, Math.round((el.clientWidth / el.scrollWidth) * 100));
+    const thumbLeft = ratio * (100 - thumbWidth);
+    setStripScroll({
+      isScrollable: true,
+      canScrollLeft: el.scrollLeft > 4,
+      canScrollRight: el.scrollLeft < maxScroll - 4,
+      thumbLeft,
+      thumbWidth,
+      nearEnd: ratio > 0.85,
+    });
+  }, []);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(updateCategoryScroll);
+    window.addEventListener("resize", updateCategoryScroll);
+    const el = categoryStripRef.current;
+    let observer: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(updateCategoryScroll);
+      observer.observe(el);
+    }
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", updateCategoryScroll);
+      observer?.disconnect();
+    };
+  }, [visibleCategories, activeVertical, isLoading, updateCategoryScroll]);
+
+  const scrollCategoryStrip = (delta: number) => {
+    categoryStripRef.current?.scrollBy({ left: delta, behavior: "smooth" });
+  };
+
   const filteredProducts = useMemo(() => {
     const cleanSearch = searchTerm.toLowerCase().replace(/\s/g, "");
 
@@ -170,8 +236,8 @@ function Content() {
         </div>
       </div>
 
-      {/* Clean Category Strip (Mobile / Tablet) — Warm Cream & Forest Green */}
-      <div className="mb-5 md:mb-8 lg:hidden rounded-2xl border border-[#E5DAC3] bg-[#FAF6EE] p-3.5 shadow-sm space-y-3">
+      {/* Highlighted Category Strip (Mobile / Tablet) — Warm Cream & Forest Green with Scroll Cues */}
+      <div className="mb-5 md:mb-8 lg:hidden rounded-2xl border border-[#D5C5A3] bg-gradient-to-b from-[#FAF6EE] to-[#F4ECDC] p-3.5 shadow-md space-y-2.5">
         <div className="flex items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-4 rounded-full bg-[#174D32]" />
@@ -185,7 +251,7 @@ function Content() {
             className={`px-3 py-1 rounded-full text-xs font-black transition-all flex items-center gap-1.5 shrink-0 ${
               !categoryFilter
                 ? "bg-[#174D32] text-white shadow-sm"
-                : "bg-white text-[#174D32] border border-[#E5DAC3]"
+                : "bg-white text-[#174D32] border border-[#D5C5A3]"
             }`}
           >
             {!categoryFilter && <FontAwesomeIcon icon={faCheck} className="text-[10px]" />}
@@ -195,35 +261,97 @@ function Content() {
           </Link>
         </div>
 
-        <div className="flex gap-3.5 overflow-x-auto scrollbar-hide px-1.5 py-1.5">
-          {visibleCategories.map((cat) => {
-            const isActive = categoryFilter?.toLowerCase() === cat.name.toLowerCase();
-            return (
-              <Link
-                key={cat.id}
-                href={buildCategoryHref(cat.name)}
-                className="shrink-0 flex flex-col items-center w-[72px] text-center group"
-              >
-                <div
-                  className={`w-16 h-16 rounded-full relative overflow-hidden bg-white shadow-sm transition-all ${
-                    isActive
-                      ? "border-2 border-[#174D32] ring-4 ring-[#174D32]/20 scale-105"
-                      : "border-2 border-white ring-1 ring-[#E5DAC3] group-hover:scale-105"
-                  }`}
+        <div className="relative">
+          {/* Left Fade + Tappable Arrow */}
+          <div
+            className={`pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[#F7F1E5] via-[#F7F1E5]/85 to-transparent z-10 flex items-center justify-start transition-opacity duration-200 ${
+              stripScroll.canScrollLeft ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => scrollCategoryStrip(-180)}
+              disabled={!stripScroll.canScrollLeft}
+              aria-label="Scroll categories left"
+              className={`${
+                stripScroll.canScrollLeft ? "pointer-events-auto" : "pointer-events-none"
+              } w-7 h-7 rounded-full bg-white border border-[#174D32]/25 text-[#174D32] shadow-md flex items-center justify-center active:scale-95`}
+            >
+              <FontAwesomeIcon icon={faChevronLeft} className="text-[10px]" />
+            </button>
+          </div>
+
+          <div
+            ref={categoryStripRef}
+            onScroll={updateCategoryScroll}
+            className="flex gap-3.5 overflow-x-auto scrollbar-hide px-1.5 py-1.5 scroll-smooth"
+          >
+            {visibleCategories.map((cat) => {
+              const isActive = categoryFilter?.toLowerCase() === cat.name.toLowerCase();
+              return (
+                <Link
+                  key={cat.id}
+                  href={buildCategoryHref(cat.name)}
+                  className="shrink-0 flex flex-col items-center w-[72px] text-center group"
                 >
-                  <SafeImg src={normalizeImageUrl(cat.image_url || cat.image)} alt={cat.name} />
-                </div>
-                <span
-                  className={`text-[11px] font-extrabold mt-1.5 leading-tight line-clamp-2 ${
-                    isActive ? "text-[#174D32]" : "text-[#1B2B22]"
-                  }`}
-                >
-                  {cat.name}
-                </span>
-              </Link>
-            );
-          })}
+                  <div
+                    className={`w-16 h-16 rounded-full relative overflow-hidden bg-white shadow-sm transition-all ${
+                      isActive
+                        ? "border-2 border-[#174D32] ring-4 ring-[#174D32]/20 scale-105"
+                        : "border-2 border-white ring-1 ring-[#D5C5A3] group-hover:scale-105"
+                    }`}
+                  >
+                    <SafeImg src={normalizeImageUrl(cat.image_url || cat.image)} alt={cat.name} />
+                  </div>
+                  <span
+                    className={`text-[11px] font-extrabold mt-1.5 leading-tight line-clamp-2 ${
+                      isActive ? "text-[#174D32]" : "text-[#1B2B22]"
+                    }`}
+                  >
+                    {cat.name}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Right Fade + Tappable Arrow */}
+          <div
+            className={`pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#F7F1E5] via-[#F7F1E5]/90 to-transparent z-10 flex items-center justify-end transition-opacity duration-200 ${
+              stripScroll.canScrollRight ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => scrollCategoryStrip(180)}
+              disabled={!stripScroll.canScrollRight}
+              aria-label="Scroll categories right"
+              className={`${
+                stripScroll.canScrollRight ? "pointer-events-auto" : "pointer-events-none"
+              } w-7 h-7 rounded-full bg-white border border-[#174D32]/25 text-[#174D32] shadow-md flex items-center justify-center active:scale-95`}
+            >
+              <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
+            </button>
+          </div>
         </div>
+
+        {/* Live Scroll Progress Bar + Swipe Cue */}
+        {stripScroll.isScrollable && (
+          <div className="flex items-center justify-between gap-3 px-1 pt-0.5">
+            <div className="flex-1 h-1.5 rounded-full bg-[#E5DAC3] relative overflow-hidden">
+              <div
+                className="absolute top-0 bottom-0 rounded-full bg-[#174D32] transition-[left,width] duration-100"
+                style={{
+                  left: `${stripScroll.thumbLeft.toFixed(1)}%`,
+                  width: `${stripScroll.thumbWidth}%`,
+                }}
+              />
+            </div>
+            <span className="text-[11px] font-bold text-[#174D32]/85 shrink-0 tracking-tight">
+              {stripScroll.nearEnd ? "← Scroll back" : "Swipe to see all →"}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Desktop Sidebar + Product Grid */}
