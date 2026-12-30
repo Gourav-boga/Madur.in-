@@ -64,9 +64,7 @@ export default function CategoriesPage() {
         <Link
           key={cat.id}
           href={`/products?vertical=${vertical}&category=${encodeURIComponent(cat.name)}`}
-          className={`group bg-white rounded-2xl border shadow-sm hover:shadow-xl transition-all flex flex-col overflow-hidden text-center active:scale-95 ${
-            vertical === "meat" ? "border-rose-100 hover:border-rose-600" : "border-gray-100 hover:border-secondary"
-          }`}
+          className="group bg-white rounded-2xl border border-[#E5DAC3] hover:border-[#174D32] shadow-sm hover:shadow-xl transition-all flex flex-col overflow-hidden text-center active:scale-95"
         >
           <div className="w-full aspect-[4/3] sm:aspect-square relative overflow-hidden bg-gray-50">
             {cat.image_url || cat.image ? (
@@ -84,13 +82,7 @@ export default function CategoriesPage() {
             <span className="text-xs sm:text-sm font-black text-gray-800 leading-tight text-left">
               {cat.name}
             </span>
-            <div
-              className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors shrink-0 ${
-                vertical === "meat"
-                  ? "bg-rose-50 group-hover:bg-rose-700 text-rose-700 group-hover:text-white"
-                  : "bg-secondary/10 group-hover:bg-secondary text-secondary group-hover:text-white"
-              }`}
-            >
+            <div className="w-6 h-6 rounded-full flex items-center justify-center transition-colors shrink-0 bg-[#EEF6EE] group-hover:bg-[#174D32] text-[#174D32] group-hover:text-white">
               <FontAwesomeIcon icon={faArrowRight} className="text-[10px]" />
             </div>
           </div>
@@ -146,17 +138,17 @@ export default function CategoriesPage() {
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg md:text-2xl font-black flex items-center gap-2.5 text-gray-900">
-                <FontAwesomeIcon icon={faDrumstickBite} className="text-rose-700" />
+                <FontAwesomeIcon icon={faDrumstickBite} className="text-[#174D32]" />
                 Fresh Meat Categories
               </h2>
-              <Link href="/products?vertical=meat" className="text-xs md:text-sm font-bold text-rose-700 flex items-center gap-1 hover:underline">
+              <Link href="/products?vertical=meat" className="text-xs md:text-sm font-bold text-[#174D32] flex items-center gap-1 hover:underline">
                 View All <FontAwesomeIcon icon={faArrowRight} size="xs" />
               </Link>
             </div>
             {meatCategories.length > 0 ? (
               renderCategoryGrid(meatCategories, "meat")
             ) : (
-              <div className="p-8 bg-[#fdf0f0]/60 border border-rose-100 rounded-2xl text-center text-xs md:text-sm text-rose-800 font-bold">
+              <div className="p-8 bg-[#FAF6EE] border border-[#E5DAC3] rounded-2xl text-center text-xs md:text-sm text-[#174D32] font-bold">
                 Fresh Meat categories added in Admin → Categories will appear here automatically.
               </div>
             )}

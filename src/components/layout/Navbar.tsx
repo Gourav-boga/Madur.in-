@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useCart } from "@/context/CartContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { 
@@ -18,6 +18,28 @@ import {
   faArrowRight
 } from "@fortawesome/free-solid-svg-icons";
 import StreamingTagline from "./StreamingTagline";
+
+function normalizeCategoryImageUrl(url?: string | null): string {
+  if (!url) return "/placeholder.png";
+  if (url.startsWith("http") || url.startsWith("data:") || url.startsWith("/")) return url;
+  return `/${url}`;
+}
+
+function SafeNavCategoryImage({ src, alt }: { src: string; alt: string }) {
+  const [imgSrc, setImgSrc] = useState(src);
+  useEffect(() => setImgSrc(src), [src]);
+  return (
+    <Image
+      src={imgSrc}
+      alt={alt}
+      fill
+      className="object-cover"
+      sizes="56px"
+      onError={() => setImgSrc("/placeholder.png")}
+      unoptimized
+    />
+  );
+}
 
 
 
@@ -57,11 +79,16 @@ export default function Navbar() {
     
     async function fetchCategories() {
       try {
-        const res = await fetch("/api/categoryList");
+        const res = await fetch("/api/categoryList", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
         const data = await res.json();
         setCategories(Array.isArray(data) ? data : []);
-      } catch (err) {
-        console.error("Failed to fetch categories:", err);
+      } catch (err: any) {
+        if (err.name !== "AbortError") {
+          console.error("Failed to fetch categories:", err);
+        }
       }
     }
 
@@ -78,6 +105,16 @@ export default function Navbar() {
       setIsMobileMenuOpen(false);
     }
   };
+
+  const farmCategories = useMemo(
+    () => categories.filter((c) => (c.vertical || "farm") === "farm"),
+    [categories]
+  );
+
+  const meatCategories = useMemo(
+    () => categories.filter((c) => c.vertical === "meat"),
+    [categories]
+  );
 
   useEffect(() => {
     const handleScroll = () => {
@@ -227,67 +264,112 @@ export default function Navbar() {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <div className="md:hidden bg-background text-gray-800 absolute top-full left-0 right-0 shadow-lg border-t border-white/10 py-4 px-6 flex flex-col gap-4 animate-in slide-in-from-top">
-          <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b">Home</Link>
-          <Link href="/products?vertical=farm" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b text-secondary font-black">Fresh Farm</Link>
-          <Link href="/products?vertical=meat" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b text-rose-700 font-black">Fresh Meat</Link>
-          <Link href="/products" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b font-bold">All Products</Link>
-          
-          <div className="py-2">
-            <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3 flex items-center gap-2">
-              <FontAwesomeIcon icon={faLayerGroup} className="text-secondary" />
-              Shop By Category
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {categories.slice(0, 6).map((cat) => (
-                <Link 
-                  key={cat.id} 
-                  href={`/products?category=${encodeURIComponent(cat.name)}`}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex flex-col items-center gap-1 p-2 rounded-xl bg-accent/30 active:scale-95 transition-all text-center"
-                >
-                  <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center text-secondary relative overflow-hidden shadow-sm">
-                    {cat.image_url ? (
-                      <Image 
-                        src={cat.image_url.startsWith('http') ? cat.image_url : `/api/admin/proxy-image?url=${encodeURIComponent(cat.image_url)}`} 
-                        alt={cat.name} 
-                        fill 
-                        className="object-cover" 
-                      />
-                    ) : (
-                      <FontAwesomeIcon icon={faBox} size="xs" />
-                    )}
-                  </div>
-                  <span className="text-[8px] font-black uppercase leading-tight truncate w-full">{cat.name}</span>
-                </Link>
-              ))}
-              <Link 
-                href="/products" 
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="flex flex-col items-center gap-1 p-2 rounded-xl bg-secondary/10 active:scale-95 transition-all text-center"
-              >
-                <div className="w-10 h-10 bg-secondary text-white rounded-lg flex items-center justify-center shadow-sm">
-                  <FontAwesomeIcon icon={faArrowRight} size="xs" />
-                </div>
-                <span className="text-[8px] font-black uppercase leading-tight">More</span>
-              </Link>
-            </div>
-          </div>
+        <div className="md:hidden bg-white text-[#1B2B22] absolute top-full left-0 right-0 shadow-xl border-t border-[#E5DAC3] py-4 px-5 pb-20 flex flex-col gap-3 max-h-[calc(100vh-72px)] overflow-y-auto animate-in slide-in-from-top">
+          <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b border-[#E5DAC3]/60 font-semibold">Home</Link>
+          <Link href="/products?vertical=farm" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b border-[#E5DAC3]/60 text-[#174D32] font-black">Fresh Farm</Link>
+          <Link href="/products?vertical=meat" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b border-[#E5DAC3]/60 text-[#174D32] font-black">Fresh Meat</Link>
+          <Link href="/categories" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b border-[#E5DAC3]/60 font-bold text-[#1B2B22]">All Categories</Link>
 
-          <Link href="/services" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b">Services</Link>
-          <Link href="/about" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b">About Us</Link>
-          <Link href="/contact" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b">Contact</Link>
+          {/* Fresh Farm Categories */}
+          {farmCategories.length > 0 && (
+            <div className="rounded-2xl border border-[#E5DAC3] bg-[#FAF6EE] p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <p className="text-[11px] font-black uppercase tracking-wider text-[#174D32] flex items-center gap-2">
+                  <span className="w-1 h-3.5 rounded-full bg-[#174D32]" />
+                  Fresh Farm Categories
+                </p>
+                <Link
+                  href="/products?vertical=farm"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="text-[11px] font-bold text-[#174D32] flex items-center gap-1 shrink-0 hover:underline"
+                >
+                  View All <FontAwesomeIcon icon={faArrowRight} className="text-[9px]" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {farmCategories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    href={`/products?vertical=farm&category=${encodeURIComponent(cat.name)}`}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex flex-col items-center gap-1.5 p-2 rounded-xl bg-white border border-[#E5DAC3]/70 shadow-xs active:scale-95 transition-all text-center"
+                  >
+                    <div className="w-12 h-12 bg-[#FAF6EE] rounded-xl flex items-center justify-center text-[#174D32] relative overflow-hidden border border-[#E5DAC3]/60">
+                      {cat.image_url || cat.image ? (
+                        <SafeNavCategoryImage
+                          src={normalizeCategoryImageUrl(cat.image_url || cat.image)}
+                          alt={cat.name}
+                        />
+                      ) : (
+                        <FontAwesomeIcon icon={faBox} size="xs" />
+                      )}
+                    </div>
+                    <span className="text-[10px] font-extrabold leading-tight text-[#1B2B22] line-clamp-2 w-full">
+                      {cat.name}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Fresh Meat Categories */}
+          {meatCategories.length > 0 && (
+            <div className="rounded-2xl border border-[#E5DAC3] bg-[#FAF6EE] p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <p className="text-[11px] font-black uppercase tracking-wider text-[#174D32] flex items-center gap-2">
+                  <span className="w-1 h-3.5 rounded-full bg-[#174D32]" />
+                  Fresh Meat Categories
+                </p>
+                <Link
+                  href="/products?vertical=meat"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="text-[11px] font-bold text-[#174D32] flex items-center gap-1 shrink-0 hover:underline"
+                >
+                  View All <FontAwesomeIcon icon={faArrowRight} className="text-[9px]" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {meatCategories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    href={`/products?vertical=meat&category=${encodeURIComponent(cat.name)}`}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex flex-col items-center gap-1.5 p-2 rounded-xl bg-white border border-[#E5DAC3]/70 shadow-xs active:scale-95 transition-all text-center"
+                  >
+                    <div className="w-12 h-12 bg-[#FAF6EE] rounded-xl flex items-center justify-center text-[#174D32] relative overflow-hidden border border-[#E5DAC3]/60">
+                      {cat.image_url || cat.image ? (
+                        <SafeNavCategoryImage
+                          src={normalizeCategoryImageUrl(cat.image_url || cat.image)}
+                          alt={cat.name}
+                        />
+                      ) : (
+                        <FontAwesomeIcon icon={faBox} size="xs" />
+                      )}
+                    </div>
+                    <span className="text-[10px] font-extrabold leading-tight text-[#1B2B22] line-clamp-2 w-full">
+                      {cat.name}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <Link href="/services" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b border-[#E5DAC3]/60">Services</Link>
+          <Link href="/about" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b border-[#E5DAC3]/60">About Us</Link>
+          <Link href="/contact" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b border-[#E5DAC3]/60">Contact</Link>
           <Link 
             href="/cart" 
             onClick={() => setIsMobileMenuOpen(false)} 
-            className="py-2 border-b flex items-center justify-between"
+            className="py-2 border-b border-[#E5DAC3]/60 flex items-center justify-between"
           >
-            <span className="flex items-center gap-3 text-secondary font-black">
+            <span className="flex items-center gap-3 text-[#174D32] font-black">
               <FontAwesomeIcon icon={faShoppingCart} />
               MY CART
             </span>
             {cartCount > 0 && (
-              <span className="bg-secondary text-secondary-foreground text-[10px] font-bold w-6 h-6 flex items-center justify-center rounded-full">
+              <span className="bg-[#174D32] text-white text-[10px] font-bold w-6 h-6 flex items-center justify-center rounded-full">
                 {cartCount}
               </span>
             )}
